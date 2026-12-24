@@ -1541,3 +1541,29 @@ body:has(#homePage:not([hidden])) #homePage {
   gap: 18px;
   margin: 20px 0;
 }
+
+/* FATAL MENU - TELEGRAM FOOTER BUTTON */
+footer a#groupLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 20px;
+  border: 1px solid rgba(34, 158, 217, 0.35);
+  border-radius: 12px;
+  background: rgba(34, 158, 217, 0.10);
+  color: #229ED9;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+footer a#groupLink:hover {
+  background: #229ED9;
+  border-color: #229ED9;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+}
