@@ -41,16 +41,11 @@ const db = createClient({
   authToken: process.env.TURSO_AUTH_TOKEN
 });
 
-const SHADOW_PRICES = {
-  1: { 1: 200, 7: 400, 15: 500, 30: 600 },
-  2: { 1: 400, 7: 600, 15: 800, 30: 1000, 40: 1600 },
-  5: { 1: 500, 7: 1000, 15: 1500, 30: 1700, 40: 2800 }
-};
-
-const WARTK_PRICES = {
-  1: 100,
-  7: 250,
-  30: 500
+const FATAL_PRICES = {
+  1: 129,
+  7: 259,
+  15: 389,
+  30: 519
 };
 
 const asyncRoute = fn => (req, res, next) => {
@@ -96,15 +91,8 @@ function validUsername(username) {
   );
 }
 
-function getShadowPrice(devices, days) {
-  const devicePrices = SHADOW_PRICES[Number(devices)];
-  if (!devicePrices) return null;
-  const price = devicePrices[Number(days)];
-  return Number.isFinite(price) ? Math.round(price * 100) : null;
-}
-
-function getWartkPrice(days) {
-  const price = WARTK_PRICES[Number(days)];
+function getFatalPrice(days) {
+  const price = FATAL_PRICES[Number(days)];
   return Number.isFinite(price) ? Math.round(price * 100) : null;
 }
 
@@ -116,7 +104,8 @@ function publicOrder(row) {
   return {
     id: row.id,
     transactionId: row.transaction_id || "",
-    menuType: row.menu_type || "SHADOW",
+    menuType: row.menu_type || "FATAL",
+    paymentMethod: row.payment_method || "GCash",
     username: row.username,
     devices: Number(row.devices || 1),
     days: Number(row.days),
@@ -366,6 +355,26 @@ const proofUpload = multer({
     callback(null, true);
   }
 });
+const tutorialUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 9 },
+  fileFilter: (_req, file, callback) => {
+    if (!["image/jpeg", "image/png"].includes(file.mimetype)) {
+      return callback(new Error("Only JPG and PNG images are allowed."));
+    }
+    callback(null, true);
+  }
+}).fields([
+  { name: "step1", maxCount: 1 },
+  { name: "step2", maxCount: 1 },
+  { name: "step3", maxCount: 1 },
+  { name: "step4", maxCount: 1 },
+  { name: "step5", maxCount: 1 },
+  { name: "step6", maxCount: 1 },
+  { name: "step7", maxCount: 1 },
+  { name: "step8", maxCount: 1 },
+  { name: "step9", maxCount: 1 }
+]);
 
 // PUBLIC STORE DATA
 app.get("/api/public", asyncRoute(async (_req, res) => {
@@ -385,8 +394,8 @@ app.get("/api/public", asyncRoute(async (_req, res) => {
     siteName: settings.siteName || "H2WO STORE",
     gcashName: settings.gcashName || "",
     gcashNumber: settings.gcashNumber || "",
-    prices: SHADOW_PRICES,
-    wartkPrices: WARTK_PRICES,
+    fatalPrices: FATAL_PRICES,
+    usdtWallet: settings.usdtWallet || "",
     contactUrl: settings.contactUrl || "",
     telegramUrl: settings.telegramUrl || "",
     tiktokUrl: settings.tiktokUrl || "",
@@ -409,9 +418,10 @@ app.post(
   asyncRoute(async (req, res) => {
     try {
       const username = String(req.body.username || "").trim();
-      const menuType = String(req.body.menuType || "SHADOW").trim().toUpperCase();
+      const menuType = String(req.body.menuType || "FATAL").trim().toUpperCase();
       const days = Number(req.body.days);
-      const devices = menuType === "WARTK" ? 1 : Number(req.body.devices);
+      const devices = 1;
+      const paymentMethod = String(req.body.paymentMethod || "").trim();
       const reference = String(req.body.referenceNumber || "").trim().slice(0, 80);
 
       if (!validUsername(username)) {
@@ -421,19 +431,22 @@ app.post(
         });
       }
 
-      if (!["SHADOW", "WARTK"].includes(menuType)) {
+      if (menuType !== "FATAL") {
         if (req.file) safeDelete(req.file.filename);
         return res.status(400).json({ error: "Invalid menu selection." });
       }
 
-      if (menuType === "SHADOW" && ![1, 2, 5].includes(devices)) {
+      if (!["GCash", "USDT"].includes(paymentMethod)) {
         if (req.file) safeDelete(req.file.filename);
-        return res.status(400).json({ error: "Choose 1, 2, or 5 devices." });
+        return res.status(400).json({ error: "Choose GCash or USDT." });
       }
 
-      const amountCents = menuType === "WARTK"
-        ? getWartkPrice(days)
-        : getShadowPrice(devices, days);
+      if (![1, 7, 15, 30].includes(days)) {
+        if (req.file) safeDelete(req.file.filename);
+        return res.status(400).json({ error: "Invalid plan duration." });
+      }
+
+      const amountCents = getFatalPrice(days);
 
       if (amountCents === null) {
         if (req.file) safeDelete(req.file.filename);
@@ -460,7 +473,7 @@ app.post(
           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
           args: [
             id, username, devices, days, amountCents,
-            reference, proofFilename, req.file.buffer, req.file.mimetype, transactionId, "GCash", menuType
+            reference, proofFilename, req.file.buffer, req.file.mimetype, transactionId, paymentMethod, menuType
           ]
         });
 
@@ -501,7 +514,7 @@ app.get("/api/orders/:id/status", statusLimiter, asyncRoute(async (req, res) => 
     paid: order.status === "APPROVED" && !!order.paid_at,
     transactionId: order.transaction_id,
     createdAt: order.created_at,
-    menuType: order.menu_type || "SHADOW",
+    menuType: order.menu_type || "FATAL",
     days: Number(order.days),
     devices: Number(order.devices || 1),
     amount: (Number(order.amount_cents) / 100).toFixed(2)
@@ -637,7 +650,7 @@ app.get("/api/admin/me", requireAdmin, asyncRoute(async (req, res) => {
 app.get("/api/admin/orders", requireAdmin, asyncRoute(async (_req, res) => {
   const result = await db.execute(`
     SELECT
-      id, transaction_id, menu_type, username,
+      id, transaction_id, menu_type, payment_method, username,
       devices, days, amount_cents, reference_number,
       proof_filename, status, created_at, reviewed_at, paid_at
     FROM orders
@@ -859,6 +872,73 @@ app.post(
   })
 );
 
+// BINANCE TUTORIAL IMAGES
+app.get("/api/tutorial-image/:step", asyncRoute(async (req, res) => {
+  const step = Number(req.params.step);
+
+  if (!Number.isInteger(step) || step < 1 || step > 9) {
+    return res.status(400).json({ error: "Invalid tutorial step." });
+  }
+
+  const result = await db.execute({
+    sql: "SELECT image_data, image_mime FROM qr_images WHERE id = ?",
+    args: [`tutorial-${step}`]
+  });
+
+  if (!result.rows.length || !result.rows[0].image_data) {
+    return res.status(404).json({ error: "Tutorial image not uploaded." });
+  }
+
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", result.rows[0].image_mime || "image/jpeg");
+  return res.send(Buffer.from(result.rows[0].image_data));
+}));
+
+app.post(
+  "/api/admin/tutorial-images",
+  requireAdmin,
+  csrfCheck,
+  tutorialUpload,
+  asyncRoute(async (req, res) => {
+    const files = req.files || {};
+    const entries = Object.entries(files);
+
+    if (!entries.length) {
+      return res.status(400).json({ error: "Select at least one tutorial image." });
+    }
+
+    const tx = await db.transaction("write");
+
+    try {
+      for (const [field, uploaded] of entries) {
+        const match = /^step([1-9])$/.exec(field);
+
+        if (!match || uploaded.length !== 1) {
+          throw new Error("Invalid tutorial image field.");
+        }
+
+        const step = Number(match[1]);
+        const file = uploaded[0];
+
+        await tx.execute({
+          sql: `INSERT INTO qr_images(id, image_data, image_mime, updated_at)
+                VALUES(?,?,?,CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO UPDATE SET
+                  image_data=excluded.image_data,
+                  image_mime=excluded.image_mime,
+                  updated_at=CURRENT_TIMESTAMP`,
+          args: [`tutorial-${step}`, file.buffer, file.mimetype]
+        });
+      }
+
+      await tx.commit();
+      res.json({ message: "Tutorial screenshots saved successfully." });
+    } catch (error) {
+      await tx.rollback();
+      throw error;
+    }
+  })
+);
 // ADMIN SETTINGS
 app.get("/api/admin/settings", requireAdmin, asyncRoute(async (_req, res) => {
   const settings = await getSettings();
@@ -870,6 +950,7 @@ app.get("/api/admin/settings", requireAdmin, asyncRoute(async (_req, res) => {
     price30: settings.price30 || "600",
     gcashName: settings.gcashName || "",
     gcashNumber: settings.gcashNumber || "",
+    usdtWallet: settings.usdtWallet || '',
     contactUrl: settings.contactUrl || "",
     telegramUrl: settings.telegramUrl || "",
     tiktokUrl: settings.tiktokUrl || "",
@@ -892,6 +973,9 @@ app.post(
         if (name) updates.siteName = name;
       }
 
+      if (body.usdtWallet !== undefined) {
+        updates.usdtWallet = String(body.usdtWallet).trim().slice(0, 200);
+      }
       for (const key of ["gcashName", "gcashNumber"]) {
         if (body[key] !== undefined) {
           const maxLength = key === "gcashName" ? 100 : 30;

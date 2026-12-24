@@ -1,41 +1,70 @@
-﻿<!DOCTYPE html>
+```html
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090909">
-  <title>H2WO STORE</title>
+  <title>FATAL MENU</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand">H2WO <span>STORE</span></div>
+  <div class="brand">FATAL <span>MENU</span></div>
   <a href="/admin.html" class="admin-link">ADMIN</a>
 </header>
 
 <main class="container">
 
-  <!-- MENU SELECTION -->
-  <section id="homePage" class="hero">
+  <!-- WELCOME SCREEN -->
+  <section id="welcomePage" class="hero">
     <p class="eyebrow">PREMIUM GAMING ACCESS</p>
-    <h1>WELCOME TO<br><span>H2WO STORE</span></h1>
-    <p class="subtitle">Select your preferred menu</p>
+    <h1>WELCOME TO<br><span>FATAL MENU</span></h1>
+    <p class="subtitle">Premium access. Fast transactions.</p>
+    <button type="button" id="welcomeContinue" class="primary-btn">
+      GET STARTED
+    </button>
+  </section>
+
+  <!-- LANGUAGE SELECTION -->
+  <section id="languagePage" class="panel" hidden>
+    <h2>SELECT LANGUAGE</h2>
+    <p class="muted">Choose your preferred language.</p>
 
     <div class="menu-options">
-      <button type="button" id="selectShadow" class="menu-option">
-        <strong>SHADOW MENU</strong>
-        <span>Premium access packages</span>
+      <button type="button" class="menu-option language-option" data-language="en">
+        <strong>1. 🇺🇸 ENGLISH</strong>
+        <span>Continue in English</span>
       </button>
 
-      <button type="button" id="selectWartk" class="menu-option">
-        <strong>WARTK MENU</strong>
-        <span>Affordable access packages</span>
+      <button type="button" class="menu-option language-option" data-language="pt">
+        <strong>2. 🇧🇷 PORTUGUÊS</strong>
+        <span>Continuar em Português</span>
+      </button>
+
+      <button type="button" class="menu-option language-option" data-language="id">
+        <strong>3. 🇮🇩 BAHASA INDONESIA</strong>
+        <span>Lanjutkan dalam Bahasa Indonesia</span>
       </button>
     </div>
+  </section>
 
-    <button type="button" id="startOrder" class="primary-btn" disabled>
-      ENTER SELECTED MENU
+  <!-- HOME PAGE -->
+  <section id="homePage" class="hero" hidden>
+    <p class="eyebrow">PREMIUM GAMING ACCESS</p>
+    <h1>WELCOME TO<br><span>FATAL MENU</span></h1>
+    <p class="subtitle" id="homeSubtitle">Choose your subscription.</p>
+
+    <div class="menu-options">
+      <div class="menu-option selected">
+        <strong>FATAL MENU</strong>
+        <span>Premium access packages</span>
+      </div>
+    </div>
+
+    <button type="button" id="startOrder" class="primary-btn">
+      VIEW PACKAGES
     </button>
 
     <button type="button" id="homeTrackOrderBtn" class="btn secondary">
@@ -45,21 +74,22 @@
 
   <!-- PACKAGE PAGE -->
   <section id="packagePage" class="panel" hidden>
-    <button type="button" id="backToMenu" class="btn small secondary">&#8592; BACK TO MENU</button>
-    <h2 id="menuTitle">SELECT YOUR PACKAGE</h2>
-    <p id="menuDescription" class="muted">Choose your package.</p>
+    <button type="button" id="backToMenu" class="btn small secondary">
+      &#8592; BACK
+    </button>
+
+    <h2 id="menuTitle">FATAL MENU PACKAGES</h2>
+    <p id="menuDescription" class="muted">Choose your subscription duration.</p>
 
     <form id="orderForm">
       <label for="username">Username / Game ID</label>
       <input id="username" name="username" required maxlength="80"
         placeholder="Enter your username">
 
-      <div id="deviceField">
+      <div id="deviceField" hidden>
         <label for="devices">Number of Devices</label>
-        <select name="devices" id="devices" required>
+        <select name="devices" id="devices">
           <option value="1">1 Device</option>
-          <option value="2">2 Devices</option>
-          <option value="5">5 Devices</option>
         </select>
       </div>
 
@@ -69,12 +99,11 @@
         <option value="7">7 Days</option>
         <option value="15">15 Days</option>
         <option value="30">30 Days</option>
-        <option value="40">40 Days</option>
       </select>
 
       <div class="price-box">
         <span>Total Price</span>
-        <strong id="price">₱200</strong>
+        <strong id="price">₱129</strong>
       </div>
 
       <button type="button" id="continuePayment" class="primary-btn">
@@ -83,31 +112,131 @@
     </form>
   </section>
 
-  <!-- PAYMENT PAGE -->
-  <section id="paymentPage" class="panel" hidden>
-    <h2>GCASH PAYMENT</h2>
-    <p class="muted">Scan the QR code below to pay.</p>
+    <!-- BINANCE PAYMENT TUTORIAL -->
+  <section id="binanceTutorial" class="panel" hidden>
+    <h2>HOW TO SEND USDT USING BINANCE ID</h2>
+    <p class="muted">Follow these steps to complete your payment.</p>
 
-    <div id="qrContainer">
-      <p class="muted">Loading payment QR...</p>
+    <div class="tutorial-step">
+      <h3>STEP 1 - OPEN BINANCE</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder1">SCREENSHOT 1 WILL APPEAR HERE</span><img id="tutorialCustomerImage1" alt="Binance tutorial step 1" hidden></div>
+      <p>Open your Binance app and log in.</p>
     </div>
 
-    <div id="gcashDetails" class="price-box">
-      <p>GCash Account Name: <strong id="gcashName">Loading...</strong>
-        <button type="button" id="copyGcashName">COPY</button>
+    <div class="tutorial-step">
+      <h3>STEP 2 - TAP ASSETS</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder2">SCREENSHOT 2 WILL APPEAR HERE</span><img id="tutorialCustomerImage2" alt="Binance tutorial step 2" hidden></div>
+      <p>Open the Assets or Wallet section.</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 3 - TAP SEND</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder3">SCREENSHOT 3 WILL APPEAR HERE</span><img id="tutorialCustomerImage3" alt="Binance tutorial step 3" hidden></div>
+      <p>Select Send from the available options.</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 4 - SELECT USDT</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder4">SCREENSHOT 4 WILL APPEAR HERE</span><img id="tutorialCustomerImage4" alt="Binance tutorial step 4" hidden></div>
+      <p>Choose TetherUS (USDT).</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 5 - CHOOSE BINANCE ID</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder5">SCREENSHOT 5 WILL APPEAR HERE</span><img id="tutorialCustomerImage5" alt="Binance tutorial step 5" hidden></div>
+      <p>Select Binance ID as the recipient method.</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 6 - ENTER RECIPIENT ID</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder6">SCREENSHOT 6 WILL APPEAR HERE</span><img id="tutorialCustomerImage6" alt="Binance tutorial step 6" hidden></div>
+      <p>Enter the Binance ID displayed on the FATAL MENU payment page.</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 7 - ENTER AMOUNT</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder7">SCREENSHOT 7 WILL APPEAR HERE</span><img id="tutorialCustomerImage7" alt="Binance tutorial step 7" hidden></div>
+      <p>Enter the exact USDT payment amount.</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 8 - REVIEW AND CONFIRM</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder8">SCREENSHOT 8 WILL APPEAR HERE</span><img id="tutorialCustomerImage8" alt="Binance tutorial step 8" hidden></div>
+      <p>Check the recipient ID and amount carefully before confirming.</p>
+    </div>
+
+    <div class="tutorial-step">
+      <h3>STEP 9 - UPLOAD PAYMENT PROOF</h3>
+      <div class="tutorial-image"><span id="tutorialPlaceholder9">SCREENSHOT 9 WILL APPEAR HERE</span><img id="tutorialCustomerImage9" alt="Binance tutorial step 9" hidden></div>
+      <p>Return to FATAL MENU and upload your payment screenshot.</p>
+    </div>
+
+    <button type="button" id="closeBinanceTutorial" class="btn primary full">
+      BACK TO PAYMENT
+    </button>
+  </section>
+<!-- PAYMENT PAGE -->
+  <section id="paymentPage" class="panel" hidden>
+    <h2>PAYMENT METHOD</h2>
+    <p class="muted">Choose your preferred payment method.</p>
+
+    <label for="paymentMethod">SELECT PAYMENT</label>
+    <select id="paymentMethod" required>
+      <option value="">Choose payment method</option>
+      <option value="GCash">GCash</option>
+      <option value="USDT">USDT</option>
+    </select>
+
+    <!-- GCASH DETAILS -->
+    <div id="gcashPayment" hidden>
+      <h3>GCASH PAYMENT</h3>
+      <p class="muted">Scan the QR code or use the account details.</p>
+
+      <div id="qrContainer">
+        <p class="muted">Loading payment QR...</p>
+      </div>
+
+      <div id="gcashDetails" class="price-box">
+        <p>GCash Account Name:
+          <strong id="gcashName">Loading...</strong>
+          <button type="button" id="copyGcashName">COPY</button>
+        </p>
+
+        <p>GCash Number:
+          <strong id="gcashNumber">Loading...</strong>
+          <button type="button" id="copyGcashNumber">COPY</button>
+        </p>
+
+        <a id="downloadQr" href="#" download="FATAL-GCash-QR.png" hidden>
+          DOWNLOAD GCASH QR
+        </a>
+      </div>
+    </div>
+
+    <!-- USDT DETAILS -->
+    <div id="usdtPayment" hidden>
+      <h3>BINANCE ID PAYMENT</h3>
+      <p class="muted">Send USDT using the Binance ID below.</p>
+
+      <div class="price-box">
+        <p>BINANCE ID (UID)</p>
+        <strong id="usdtWallet">Not configured by admin.</strong>
+        <button type="button" id="copyUsdtWallet">COPY BINANCE ID</button>
+      </div>
+
+      <button type="button" id="openBinanceTutorial" class="btn primary full">
+        HOW TO SEND USDT? - VIEW TUTORIAL
+      </button>
+
+      <p class="muted">
+        Make sure you use the correct network. Contact the admin if you need confirmation.
       </p>
-      <p>GCash Number: <strong id="gcashNumber">Loading...</strong>
-        <button type="button" id="copyGcashNumber">COPY</button>
-      </p>
-      <a id="downloadQr" href="#" download="H2WO-GCash-QR.png" hidden>
-        DOWNLOAD GCASH QR
-      </a>
     </div>
 
     <div id="paymentSummary" class="price-box"></div>
 
-    <label for="referenceNumber">GCash Reference Number (Optional)</label>
-    <input id="referenceNumber" placeholder="Enter reference number">
+    <label for="referenceNumber">Payment Reference / Transaction ID</label>
+    <input id="referenceNumber" placeholder="Enter reference or transaction ID">
 
     <label for="proof">Upload Payment Screenshot</label>
     <input id="proof" type="file" accept="image/*" required>
@@ -115,6 +244,7 @@
     <button type="button" id="submitBtn" class="primary-btn">
       SUBMIT PAYMENT
     </button>
+
     <button type="button" id="backToPackage">BACK</button>
 
     <div id="result" class="result"></div>
@@ -128,7 +258,7 @@
     <p>YOUR ORDER ID</p>
     <strong id="confirmationOrderId"></strong>
 
-    <p class="submission-status">SUBMITTED ? PAYMENT NOT YET VERIFIED</p>
+    <p class="submission-status">SUBMITTED - PAYMENT NOT YET VERIFIED</p>
 
     <div class="confirmation-actions">
       <button type="button" id="downloadReceiptBtn">DOWNLOAD RECEIPT</button>
@@ -141,14 +271,14 @@
 
     <div class="submission-instructions">
       <h3>IMPORTANT INSTRUCTIONS</h3>
-      <p>1. Download your receipt and send it to the admin.</p>
-      <p>2. Copy your Order ID in case the admin asks for it.</p>
-      <p>3. Your payment will be verified by the admin.</p>
+      <p>1. Download your receipt and keep a copy.</p>
+      <p>2. Copy your Order ID for reference.</p>
+      <p>3. Your payment will be manually verified by the admin.</p>
     </div>
   </section>
 
   <!-- ORDER TRACKING -->
-  <section id="trackingPanel" class="panel">
+  <section id="trackingPanel" class="panel" hidden>
     <h2>TRACK YOUR ORDER</h2>
     <input id="trackId" placeholder="Enter your Order ID">
     <button type="button" id="trackBtn">TRACK ORDER</button>
@@ -158,7 +288,7 @@
 </main>
 
 <footer>
-  <p>© 2026 H2WO STORE. All rights reserved.</p>
+  <p>© 2026 FATAL MENU. All rights reserved.</p>
   <a id="groupLink" href="https://t.me/+jomXsgOkv9NkMTBl"
     target="_blank" rel="noopener">JOIN TELEGRAM GROUP</a>
 </footer>
@@ -167,3 +297,4 @@
 <script src="/app.js"></script>
 </body>
 </html>
+```

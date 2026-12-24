@@ -98,8 +98,10 @@ $("loginForm").addEventListener("submit", async event => {
     toast("Admin login successful.");
 
   } catch (err) {
-    error.textContent = err.message;
     showLogin();
+    error.textContent = err.message.toLowerCase().includes("invalid username or password")
+      ? "INVALID USERNAME OR PASSWORD"
+      : err.message;
   } finally {
     button.disabled = false;
     button.textContent = "LOGIN TO DASHBOARD \u2192";
@@ -121,12 +123,14 @@ async function loadDashboard() {
   $("revenue").textContent = money(stats.revenue);
 
   $("siteName").value = pub.siteName;
-  $("price1").value = pub.prices[1];
-  $("price7").value = pub.prices[7];
-  $("price30").value = pub.prices[30];
+  $("price1").value = pub.fatalPrices?.[1] || 129;
+  $("price7").value = pub.fatalPrices?.[7] || 259;
+  if ($("price15")) $("price15").value = pub.fatalPrices?.[15] || 389;
+  $("price30").value = pub.fatalPrices?.[30] || 519;
   $("contactUrl").value = pub.contactUrl || "";
   $("gcashName").value = pub.gcashName || "";
   $("gcashNumber").value = pub.gcashNumber || "";
+  if ($("usdtWallet")) $("usdtWallet").value = pub.usdtWallet || "";
 
   $("ordersBody").innerHTML = orders.length
     ? orders.map(order => `
@@ -137,8 +141,9 @@ async function loadDashboard() {
           <small>${esc(new Date(order.createdAt + "Z").toLocaleString())}</small>
         </td>
         <td>${esc(order.username)}</td>
-        <td><strong>${esc(order.menuType || "SHADOW")} MENU</strong><br><small>${esc(order.devices)} device(s) · ${esc(order.days)} day(s)</small></td>
+        <td><strong>${esc(order.menuType || "FATAL")} MENU</strong><br><small>${esc(order.devices)} device(s) &#183; ${esc(order.days)} day(s)</small></td>
         <td>${money(order.amount)}</td>
+        <td><strong>${esc(order.paymentMethod || "GCash")}</strong></td>
         <td>${esc(order.referenceNumber || "\u2014")}</td>
         <td>
           <button class="action" data-view="${esc(order.id)}" data-proof="${esc(order.proofUrl || "")}">VIEW</button>
@@ -169,7 +174,7 @@ async function loadDashboard() {
         </td>
       </tr>
     `).join("")
-    : '<tr><td colspan="8" class="empty">No customer orders yet.</td></tr>';
+    : '<tr><td colspan="9" class="empty">No customer orders yet.</td></tr>';
 }
 
 // REFRESH
@@ -281,6 +286,90 @@ $("settingsForm").addEventListener("submit", async event => {
   }
 });
 
+// BINANCE TUTORIAL IMAGE PREVIEWS
+for (let step = 1; step <= 9; step++) {
+  const input = $(`tutorialImage${step}`);
+  const preview = $(`tutorialPreview${step}`);
+
+  if (input && preview) {
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+
+      if (!file) {
+        preview.hidden = true;
+        preview.removeAttribute("src");
+        return;
+      }
+
+      if (!["image/jpeg", "image/png"].includes(file.type)) {
+        input.value = "";
+        preview.hidden = true;
+        toast("Only JPG and PNG images are allowed.");
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        input.value = "";
+        preview.hidden = true;
+        toast("Maximum image size is 5 MB.");
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+    });
+  }
+}
+
+// SAVE BINANCE TUTORIAL IMAGES
+const saveTutorialImages = $("saveTutorialImages");
+
+if (saveTutorialImages) {
+  saveTutorialImages.addEventListener("click", async () => {
+    const formData = new FormData();
+    let selected = 0;
+
+    for (let step = 1; step <= 9; step++) {
+      const input = $(`tutorialImage${step}`);
+      const file = input?.files?.[0];
+
+      if (file) {
+        formData.append(`step${step}`, file);
+        selected++;
+      }
+    }
+
+    if (!selected) {
+      toast("Select at least one tutorial screenshot.");
+      return;
+    }
+
+    saveTutorialImages.disabled = true;
+    saveTutorialImages.textContent = "UPLOADING...";
+
+    try {
+      const result = await api("/api/admin/tutorial-images", {
+        method: "POST",
+        headers: {
+          "X-CSRF-Token": csrf
+        },
+        body: formData
+      });
+
+      toast(result.message || "Tutorial screenshots saved.");
+
+      for (let step = 1; step <= 9; step++) {
+        const input = $(`tutorialImage${step}`);
+        if (input?.files?.length) input.value = "";
+      }
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      saveTutorialImages.disabled = false;
+      saveTutorialImages.textContent = "SAVE TUTORIAL SCREENSHOTS";
+    }
+  });
+}
 // CHANGE PASSWORD
 $("passwordForm").addEventListener("submit", async event => {
   event.preventDefault();

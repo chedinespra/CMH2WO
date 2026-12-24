@@ -1,4 +1,4 @@
-﻿* {
+* {
   box-sizing: border-box;
 }
 
@@ -1324,4 +1324,220 @@ button:focus-visible,a:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* FATAL MENU CENTER ALIGNMENT */
+body:has(#welcomePage:not([hidden])),
+body:has(#homePage:not([hidden])) {
+  min-height: 100vh;
+}
+
+body:has(#welcomePage:not([hidden])) .container,
+body:has(#homePage:not([hidden])) .container {
+  min-height: calc(100vh - 68px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+body:has(#welcomePage:not([hidden])) .hero {
+  margin: auto 0;
+}
+
+body:has(#homePage:not([hidden])) #homePage {
+  width: 100%;
+  margin: auto 0;
+  text-align: center;
+}
+
+/* LANGUAGE OPTIONS - VERTICAL LAYOUT */
+#languagePage .menu-options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+  margin: 25px auto 0;
+}
+
+#languagePage .language-option {
+  width: 100%;
+  min-height: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  padding: 15px 20px;
+  box-sizing: border-box;
+}
+
+#languagePage .language-option strong {
+  font-size: 15px;
+}
+
+#languagePage .language-option span {
+  margin-top: 5px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+
+/* FATAL MENU PREMIUM ACCESS - CENTERED */
+#homePage {
+  width: 100%;
+  max-width: 650px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+#homePage .menu-options {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 28px auto;
+}
+
+#homePage .menu-option {
+  width: 100%;
+  max-width: 390px;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+#homePage .menu-option strong {
+  font-size: 22px;
+  letter-spacing: 1.5px;
+}
+
+#homePage .menu-option span {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+#homePage #startOrder,
+#homePage #homeTrackOrderBtn {
+  display: block;
+  width: 100%;
+  max-width: 390px;
+  margin: 12px auto;
+}
+
+
+/* ADMIN LOGIN ERROR MESSAGE */
+#loginError {
+  color: #ff3948;
+  background: rgba(255, 35, 55, 0.10);
+  border: 1px solid rgba(255, 35, 55, 0.35);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 10px 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+#loginError:empty {
+  display: none;
+}
+
+
+/* BINANCE PAYMENT TUTORIAL */
+#binanceTutorial {
+  width: 100%;
+  max-width: 650px;
+  margin: 20px auto;
+}
+
+#binanceTutorial h2 {
+  color: #ff3948;
+  text-align: center;
+  font-weight: 900;
+}
+
+.tutorial-step {
+  background: #121824;
+  border: 1px solid rgba(255, 57, 72, 0.25);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.tutorial-step h3 {
+  color: #ff3948;
+  font-size: 15px;
+  margin-top: 0;
+}
+
+.tutorial-step p {
+  color: #d5d9e2;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.tutorial-image {
+  width: 100%;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: #080e18;
+  border: 1px dashed #ff3948;
+  border-radius: 10px;
+  color: #ff7b85;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+#openBinanceTutorial {
+  width: 100%;
+  margin: 14px 0;
+}
+
+
+/* BINANCE TUTORIAL SCREENSHOT DISPLAY */
+.tutorial-image img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
+  margin: 0 auto;
+  border-radius: 10px;
+}
+
+.tutorial-image img[hidden] {
+  display: none !important;
+}
+
+.tutorial-admin-preview {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  max-height: 420px;
+  object-fit: contain;
+  margin-top: 12px;
+  border: 1px solid #ff3948;
+  border-radius: 10px;
+}
+
+.tutorial-admin-preview[hidden] {
+  display: none !important;
+}
+
+.tutorial-upload-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  margin: 20px 0;
 }

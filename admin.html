@@ -47,9 +47,7 @@
 
         <div class="full">
           <p id="loginError" class="hint" role="alert"></p>
-          <button class="btn primary" id="loginButton" type="submit">
-            LOGIN TO DASHBOARD →
-          </button>
+          <button class="btn primary" id="loginButton" type="submit">LOGIN TO DASHBOARD</button>
         </div>
       </form>
     </section>
@@ -71,7 +69,7 @@
         <div class="stat"><span>PENDING</span><strong id="pending">0</strong></div>
         <div class="stat"><span>APPROVED</span><strong id="approved">0</strong></div>
         <div class="stat"><span>REJECTED</span><strong id="rejected">0</strong></div>
-        <div class="stat"><span>APPROVED REVENUE</span><strong id="revenue">₱0.00</strong></div>
+        <div class="stat"><span>APPROVED REVENUE</span><strong id="revenue">&#8369;0.00</strong></div>
       </section>
 
       <section class="panel">
@@ -91,6 +89,7 @@
                 <th>USERNAME</th>
                 <th>PLAN</th>
                 <th>AMOUNT</th>
+                <th>PAYMENT METHOD</th>
                 <th>REFERENCE</th>
                 <th>PROOF</th>
                 <th>STATUS</th>
@@ -98,7 +97,7 @@
               </tr>
             </thead>
             <tbody id="ordersBody">
-              <tr><td colspan="8" class="empty">Loading orders...</td></tr>
+              <tr><td colspan="9" class="empty">Loading orders...</td></tr>
             </tbody>
           </table>
         </div>
@@ -125,18 +124,23 @@
           </div>
 
           <div>
-            <label for="price1">1 DAY PRICE (₱)</label>
-            <input id="price1" name="price1" type="number" min="1" step=".01" required>
+            <label for="price1">1 DAY PRICE (&#8369;)</label>
+            <input id="price1" name="price1" type="number" min="1" step=".01" required readonly>
           </div>
 
           <div>
-            <label for="price7">7 DAYS PRICE (₱)</label>
-            <input id="price7" name="price7" type="number" min="1" step=".01" required>
+            <label for="price7">7 DAYS PRICE (&#8369;)</label>
+            <input id="price7" name="price7" type="number" min="1" step=".01" required readonly>
           </div>
 
           <div>
-            <label for="price30">30 DAYS PRICE (₱)</label>
-            <input id="price30" name="price30" type="number" min="1" step=".01" required>
+            <label for="price15">15 DAYS PRICE (PHP)</label>
+            <input id="price15" name="price15" type="number" min="1" step=".01" value="389" required readonly>
+          </div>
+
+          <div>
+            <label for="price30">30 DAYS PRICE (&#8369;)</label>
+            <input id="price30" name="price30" type="number" min="1" step=".01" required readonly>
           </div>
 
           <div>
@@ -152,6 +156,11 @@
           </div>
 
           <div class="full">
+            <label for="usdtWallet">BINANCE PAY ID (UID)</label>
+            <input id="usdtWallet" name="usdtWallet" maxlength="200" placeholder="Enter your Binance ID">
+          </div>
+
+          <div class="full">
             <label for="contactUrl">ADMIN CONTACT LINK</label>
             <input id="contactUrl" name="contactUrl" type="url"
               maxlength="200" placeholder="https://t.me/yourname">
@@ -160,16 +169,79 @@
           <div class="full">
             <label for="qrUpload">GCASH QR IMAGE</label>
             <input id="qrUpload" name="qr" type="file" accept="image/png,image/jpeg">
-            <small class="hint">JPG or PNG · Maximum 5 MB</small>
+            <small class="hint">JPG or PNG Ãƒâ€šÃ‚Â· Maximum 5 MB</small>
           </div>
 
           <div class="full">
-            <button class="btn primary" type="submit">SAVE WEBSITE SETTINGS →</button>
+            <button class="btn primary" type="submit">SAVE WEBSITE SETTINGS</button>
           </div>
         </form>
+
+<section class="panel" id="tutorialManager">
+        <div class="section-head">
+          <div>
+            <span class="step">CUSTOMER PAYMENT GUIDE</span>
+            <h2>Binance Tutorial Manager</h2>
+            <p class="muted">Upload or replace each tutorial screenshot.</p>
+          </div>
+        </div>
+
+        <div class="tutorial-upload-grid">
+          <div class="full">
+            <label for="tutorialImage1">STEP 1 - OPEN BINANCE</label>
+            <input id="tutorialImage1" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview1" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage2">STEP 2 - TAP ASSETS</label>
+            <input id="tutorialImage2" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview2" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage3">STEP 3 - TAP SEND</label>
+            <input id="tutorialImage3" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview3" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage4">STEP 4 - SELECT USDT</label>
+            <input id="tutorialImage4" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview4" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage5">STEP 5 - CHOOSE BINANCE ID</label>
+            <input id="tutorialImage5" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview5" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage6">STEP 6 - ENTER RECIPIENT ID</label>
+            <input id="tutorialImage6" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview6" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage7">STEP 7 - ENTER AMOUNT</label>
+            <input id="tutorialImage7" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview7" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage8">STEP 8 - REVIEW AND CONFIRM</label>
+            <input id="tutorialImage8" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview8" class="tutorial-admin-preview" hidden>
+          </div>
+          <div class="full">
+            <label for="tutorialImage9">STEP 9 - UPLOAD PAYMENT PROOF</label>
+            <input id="tutorialImage9" type="file" accept="image/png,image/jpeg">
+            <img id="tutorialPreview9" class="tutorial-admin-preview" hidden>
+          </div>
+        </div>
+
+        <button type="button" class="btn primary full" id="saveTutorialImages">
+          SAVE TUTORIAL SCREENSHOTS
+        </button>
+      </section>
       </section>
 
-      <section class="panel" id="passwordPanel" hidden>
+
+<section class="panel" id="passwordPanel" hidden>
         <div class="section-head">
           <div>
             <span class="step">ACCOUNT SECURITY</span>
@@ -203,7 +275,7 @@
     <div class="modal-card">
       <div class="section-head">
         <h2>Payment proof</h2>
-        <button class="text-button" id="closeModal">CLOSE ✕</button>
+        <button class="text-button" id="closeModal">CLOSE ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¢</button>
       </div>
       <img id="proofImage" alt="Customer payment proof">
     </div>
