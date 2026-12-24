@@ -1,4 +1,3 @@
-
 let csrf = "";
 const $ = id => document.getElementById(id);
 
@@ -132,13 +131,21 @@ async function loadDashboard() {
   $("gcashNumber").value = pub.gcashNumber || "";
   if ($("usdtWallet")) $("usdtWallet").value = pub.usdtWallet || "";
 
-  $("ordersBody").innerHTML = orders.length
-    ? orders.map(order => `
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recentOrders = orders.filter(order => {
+    const rawDate = String(order.createdAt || "");
+    const normalizedDate = rawDate.includes("T") ? rawDate : rawDate.replace(" ", "T");
+    const createdAt = new Date(normalizedDate.endsWith("Z") ? normalizedDate : normalizedDate + "Z");
+    return !Number.isNaN(createdAt.getTime()) && createdAt.getTime() >= cutoff;
+  });
+
+  $("ordersBody").innerHTML = recentOrders.length
+    ? recentOrders.map(order => `
       <tr>
         <td>
           <strong>${esc(order.transactionId || String(order.id).slice(0, 8))}</strong>
           <br>
-          <small>${esc(new Date(order.createdAt + "Z").toLocaleString())}</small>
+          <small>${esc(new Date(String(order.createdAt || "").replace(" ", "T") + "Z").toLocaleString())}</small>
         </td>
         <td>${esc(order.username)}</td>
         <td><strong>${esc(order.menuType || "FATAL")} MENU</strong><br><small>${esc(order.devices)} device(s) &#183; ${esc(order.days)} day(s)</small></td>
@@ -174,7 +181,7 @@ async function loadDashboard() {
         </td>
       </tr>
     `).join("")
-    : '<tr><td colspan="9" class="empty">No customer orders yet.</td></tr>';
+    : '<tr><td colspan="9" class="empty">No recent customer orders within the last 7 days.</td></tr>';
 }
 
 // REFRESH
