@@ -160,23 +160,109 @@
             <input id="usdtWallet" name="usdtWallet" maxlength="200" placeholder="Enter your Binance ID">
           </div>
 
+          <div>
+            <label for="usdtRate">PHP PER USDT</label>
+            <input id="usdtRate" name="usdtRate" type="number" min="1" max="1000" step="0.01" required>
+            <small class="hint">Fixed rate. Example: 58 means ₱58 = 1 USDT.</small>
+          </div>
+
           <div class="full">
             <label for="contactUrl">ADMIN CONTACT LINK</label>
             <input id="contactUrl" name="contactUrl" type="url"
               maxlength="200" placeholder="https://t.me/yourname">
           </div>
 
-          <div class="full">
+                    <div class="full">
             <label for="qrUpload">GCASH QR IMAGE</label>
             <input id="qrUpload" name="qr" type="file" accept="image/png,image/jpeg">
-            <small class="hint">JPG or PNG Ãƒâ€šÃ‚Â· Maximum 5 MB</small>
+            <small class="hint">JPG or PNG · Maximum 5 MB</small>
           </div>
 
-          <div class="full">
-            <button class="btn primary" type="submit">SAVE WEBSITE SETTINGS</button>
+<div class="full">
+            <h3>HOME PAGE DOWNLOAD RESOURCES</h3>
+            <small class="hint">Paste public HTTPS download links. Host APK files externally.</small>
           </div>
+
+          <div>
+            <label for="resource1Title">RESOURCE 1 TITLE</label>
+            <input id="resource1Title" name="resource1Title" maxlength="80">
+          </div>
+          <div>
+            <label for="resource1Url">RESOURCE 1 URL</label>
+            <input id="resource1Url" name="resource1Url" type="url" maxlength="500" placeholder="https://...">
+          </div>
+
+          <div>
+            <label for="resource2Title">RESOURCE 2 TITLE</label>
+            <input id="resource2Title" name="resource2Title" maxlength="80">
+          </div>
+          <div>
+            <label for="resource2Url">RESOURCE 2 URL</label>
+            <input id="resource2Url" name="resource2Url" type="url" maxlength="500" placeholder="https://...">
+          </div>
+
+          <div>
+            <label for="resource3Title">RESOURCE 3 TITLE</label>
+            <input id="resource3Title" name="resource3Title" maxlength="80">
+          </div>
+          <div>
+            <label for="resource3Url">RESOURCE 3 URL</label>
+            <input id="resource3Url" name="resource3Url" type="url" maxlength="500" placeholder="https://...">
+          </div>
+<button class="btn primary" type="submit">SAVE WEBSITE SETTINGS</button>
         </form>
+      </section>
 
+<section class="panel" id="fatalAssetsPanel">
+  <div class="section-head">
+    <div>
+      <h2>FATAL MENU FILE UPLOADS</h2>
+      <p class="hint">Set your TikTok tutorial post and upload up to three APK files.</p>
+    </div>
+  </div>
+
+  <form id="fatalAssetsForm" enctype="multipart/form-data" class="settings-grid">
+    <div class="full">
+      <label for="tutorialTikTokUrl">TIKTOK TUTORIAL POST URL</label>
+      <input id="tutorialTikTokUrl" type="url" maxlength="500"
+        placeholder="https://www.tiktok.com/@username/video/...">
+      <small class="hint">Paste your public TikTok tutorial post link.</small>
+    </div>
+<div class="full">
+      <h3>APK DOWNLOAD 1</h3>
+      <label for="apk1Title">APK 1 TITLE</label>
+      <input id="apk1Title" maxlength="80" placeholder="Enter APK 1 title">
+      <label for="apk1File">APK 1 FILE</label>
+      <input id="apk1File" type="file" accept=".apk,application/vnd.android.package-archive">
+      <small class="hint">APK only · Maximum 30 MB</small>
+      <small id="apk1Status" class="hint">No APK uploaded yet.</small>
+    </div>
+
+    <div class="full">
+      <h3>APK DOWNLOAD 2</h3>
+      <label for="apk2Title">APK 2 TITLE</label>
+      <input id="apk2Title" maxlength="80" placeholder="Enter APK 2 title">
+      <label for="apk2File">APK 2 FILE</label>
+      <input id="apk2File" type="file" accept=".apk,application/vnd.android.package-archive">
+      <small class="hint">APK only · Maximum 30 MB</small>
+      <small id="apk2Status" class="hint">No APK uploaded yet.</small>
+    </div>
+
+    <div class="full">
+      <h3>APK DOWNLOAD 3</h3>
+      <label for="apk3Title">APK 3 TITLE</label>
+      <input id="apk3Title" maxlength="80" placeholder="Enter APK 3 title">
+      <label for="apk3File">APK 3 FILE</label>
+      <input id="apk3File" type="file" accept=".apk,application/vnd.android.package-archive">
+      <small class="hint">APK only · Maximum 30 MB</small>
+      <small id="apk3Status" class="hint">No APK uploaded yet.</small>
+    </div>
+
+    <div class="full">
+      <button class="btn primary" type="submit">UPLOAD SELECTED FILES</button>
+    </div>
+  </form>
+</section>
 <section class="panel" id="tutorialManager">
         <div class="section-head">
           <div>
@@ -238,8 +324,6 @@
           SAVE TUTORIAL SCREENSHOTS
         </button>
       </section>
-      </section>
-
 
 <section class="panel" id="passwordPanel" hidden>
         <div class="section-head">
@@ -275,7 +359,7 @@
     <div class="modal-card">
       <div class="section-head">
         <h2>Payment proof</h2>
-        <button class="text-button" id="closeModal">CLOSE ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¢</button>
+        <button class="text-button" id="closeModal">CLOSE ×</button>
       </div>
       <img id="proofImage" alt="Customer payment proof">
     </div>

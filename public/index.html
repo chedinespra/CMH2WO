@@ -33,17 +33,17 @@
 
     <div class="menu-options">
       <button type="button" class="menu-option language-option" data-language="en">
-        <strong>1. 🇺🇸 ENGLISH</strong>
+        <strong>1. [US] ENGLISH</strong>
         <span>Continue in English</span>
       </button>
 
       <button type="button" class="menu-option language-option" data-language="pt">
-        <strong>2. 🇧🇷 PORTUGUÊS</strong>
+        <strong>2. [BR] PORTUGUÊS</strong>
         <span>Continuar em Português</span>
       </button>
 
       <button type="button" class="menu-option language-option" data-language="id">
-        <strong>3. 🇮🇩 BAHASA INDONESIA</strong>
+        <strong>3. [ID] BAHASA INDONESIA</strong>
         <span>Lanjutkan dalam Bahasa Indonesia</span>
       </button>
     </div>
@@ -66,7 +66,18 @@
       VIEW PACKAGES
     </button>
 
-    <button type="button" id="homeTrackOrderBtn" class="btn secondary">
+    <div id="homeResources" class="home-resources">
+      <button type="button" id="watchSetupTutorial" class="btn secondary" aria-expanded="false" aria-controls="homeTutorialPanel" hidden>
+        WATCH SETUP TUTORIAL
+      </button>
+
+      <div id="homeTutorialPanel" class="home-tutorial-panel" hidden>
+        <div id="tutorialVideoContainer"></div>
+        <div id="resourceList"></div>
+        <div id="apkDownloadContainer"></div>
+      </div>
+    </div>
+<button type="button" id="homeTrackOrderBtn" class="btn secondary">
       TRACK ORDER
     </button>
   </section>

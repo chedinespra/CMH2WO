@@ -1567,3 +1567,270 @@ footer a#groupLink:hover {
   color: #FFFFFF;
   transform: translateY(-2px);
 }
+
+/* HOME TUTORIAL AND DOWNLOAD RESOURCES */
+.home-resources {
+  width: 100%;
+  max-width: 440px;
+  margin: 18px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#watchSetupTutorial,
+#resourceList .resource-download {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+#resourceList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+
+/* =====================================
+   FATAL MENU — PREMIUM HOME REDESIGN
+   ===================================== */
+
+:root {
+  --fatal-red: #e50920;
+  --fatal-red-light: #ff3448;
+  --fatal-dark: #09090c;
+  --fatal-surface: #141419;
+}
+
+body:has(#homePage:not([hidden])) {
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(229,9,32,.14), transparent 48%),
+    #08080b;
+}
+
+#homePage {
+  max-width: 560px;
+  padding: 25px 12px;
+}
+
+#homePage .eyebrow {
+  color: #ff4658;
+  letter-spacing: 4px;
+  text-shadow: 0 0 18px rgba(229,9,32,.35);
+}
+
+#homePage h1 {
+  font-size: clamp(38px, 9vw, 58px);
+  letter-spacing: -1.8px;
+  margin: 18px 0 12px;
+}
+
+#homePage .subtitle {
+  color: #a6a6b0;
+  font-size: 14px;
+}
+
+#homePage .menu-option {
+  min-height: 120px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 19px;
+  background: linear-gradient(145deg,#1c171b,#101014);
+  box-shadow: 0 12px 35px rgba(0,0,0,.4);
+  transition: .25s ease;
+}
+
+#homePage .menu-option:hover {
+  border-color: rgba(255,52,72,.65);
+  background: linear-gradient(145deg,#281318,#111014);
+  box-shadow: 0 10px 30px rgba(229,9,32,.13);
+  transform: translateY(-3px);
+}
+
+#homePage .menu-option strong {
+  color: #fff;
+  text-shadow: none;
+}
+
+#homePage .menu-option span {
+  color: #aaaab4;
+}
+
+#homePage #startOrder {
+  min-height: 56px;
+  border: 1px solid #ff3448;
+  border-radius: 15px;
+  background: linear-gradient(110deg,#a90016,#ed1831,#c20c25);
+  box-shadow: 0 8px 26px rgba(229,9,32,.2);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+
+#homePage #startOrder:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 10px 32px rgba(229,9,32,.3);
+  transform: translateY(-2px);
+}
+
+#homePage #homeTrackOrderBtn {
+  min-height: 54px;
+  border: 1px solid #39313a;
+  border-radius: 15px;
+  background: linear-gradient(145deg,#19171c,#101014);
+  color: #e9e9ed;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+#homePage #homeTrackOrderBtn:hover {
+  border-color: #e50920;
+  background: #211217;
+  color: #ff5364;
+}
+
+#homePage .home-resources {
+  max-width: 390px;
+  margin: 22px auto 0;
+  gap: 11px;
+}
+
+#homePage #watchSetupTutorial,
+#homePage #resourceList .resource-download {
+  min-height: 53px;
+  padding: 14px 18px;
+  border: 1px solid #493038;
+  border-radius: 15px;
+  background: linear-gradient(145deg,#1d151a,#111014);
+  color: #f4e9eb;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 7px 22px rgba(0,0,0,.25);
+  transition: .25s ease;
+}
+
+#homePage #watchSetupTutorial {
+  border-color: rgba(229,9,32,.55);
+  background: linear-gradient(110deg,#751020,#bd1028);
+  color: #fff;
+}
+
+#homePage #watchSetupTutorial:hover,
+#homePage #resourceList .resource-download:hover {
+  border-color: #ff3448;
+  box-shadow: 0 8px 25px rgba(229,9,32,.17);
+  transform: translateY(-2px);
+}
+
+#homePage #resourceList {
+  gap: 11px;
+}
+
+@media (max-width: 480px) {
+  #homePage {
+    padding: 18px 8px;
+  }
+
+  #homePage .menu-option {
+    border-radius: 17px;
+  }
+
+  #homePage #startOrder,
+  #homePage #homeTrackOrderBtn,
+  #homePage #watchSetupTutorial,
+  #homePage #resourceList .resource-download {
+    border-radius: 14px;
+  }
+}
+
+
+/* HOME TUTORIAL VIDEO AND APK */
+#homePage .home-tutorial-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #493038;
+  border-radius: 15px;
+  background: #111014;
+}
+
+#homePage .home-tutorial-panel[hidden] {
+  display: none;
+}
+
+#homePage .home-tutorial-video {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #000;
+}
+
+#homePage #resourceList,
+#homePage #apkDownloadContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+#homePage #apkDownloadContainer .apk-download {
+  width: 100%;
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+  border: 1px solid rgba(229,9,32,.65);
+  border-radius: 15px;
+  background: linear-gradient(110deg,#751020,#bd1028);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+#homePage #apkDownloadContainer .apk-download:hover {
+  border-color: #ff3448;
+  box-shadow: 0 8px 25px rgba(229,9,32,.17);
+}
+
+/* ADMIN AUTHENTICATION VISIBILITY */
+#adminContent[hidden],
+#loginPanel[hidden],
+#fatalAssetsPanel[hidden],
+#tutorialManager[hidden] {
+  display: none !important;
+}
+
+/* FATAL MENU TUTORIAL BUTTON - RED THEME */
+#homePage #watchSetupTutorial {
+  background: linear-gradient(110deg, #b20d1b, #ef2635 62%, #d51c46);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 7px 22px rgba(239, 38, 53, .14);
+}
+
+#homePage #watchSetupTutorial:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 10px 26px rgba(239, 38, 53, .22);
+}
+
+.tutorial-tiktok-link {
+  display: inline-flex;
+  margin-bottom: 12px;
+}

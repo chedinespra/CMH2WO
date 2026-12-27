@@ -32,6 +32,7 @@ let currentOrderId = "";
 let menuType = "FATAL";
 let fatalPrices = { 1: 129, 7: 259, 15: 389, 30: 519 };
 let usdtWalletAddress = "";
+let usdtRate = 58;
 
 const translations = {
   en: {
@@ -228,11 +229,33 @@ async function copyText(value, button) {
   }
 }
 
+function updatePaymentSummary() {
+  const amount = fatalPrices[Number(days.value)];
+
+  if (amount == null) {
+    paymentSummary.textContent = "Package unavailable.";
+    return;
+  }
+
+  const username = form.elements.username.value.trim();
+  const isUsdt = paymentMethod.value === "USDT";
+  const total = isUsdt
+    ? (Number(amount) / usdtRate).toFixed(2) + " USDT"
+    : peso(amount);
+
+  paymentSummary.textContent =
+    "Menu: FATAL MENU" +
+    " | Username: " + username +
+    " | Duration: " + days.value + " Days" +
+    " | Total: " + total +
+    (isUsdt ? " | Rate: " + peso(usdtRate) + " = 1 USDT" : "");
+}
+
 function updatePaymentMethod() {
   const method = paymentMethod.value;
-
   gcashPayment.hidden = method !== "GCash";
   usdtPayment.hidden = method !== "USDT";
+  updatePaymentSummary();
 }
 
 paymentMethod.addEventListener("change", updatePaymentMethod);
@@ -252,6 +275,7 @@ async function loadStore() {
     }
 
     usdtWalletAddress = data.usdtWallet || "";
+    usdtRate = Number(data.usdtRate) || 58;
 
     const gcashNameEl = document.getElementById("gcashName");
     const gcashNumberEl = document.getElementById("gcashNumber");
@@ -296,6 +320,99 @@ async function loadStore() {
       qrContainer.textContent = "GCash QR is not yet uploaded by the admin.";
     }
 
+    const tutorialButton = document.getElementById("watchSetupTutorial");
+    const tutorialPanel = document.getElementById("homeTutorialPanel");
+    const videoContainer = document.getElementById("tutorialVideoContainer");
+    const resourceList = document.getElementById("resourceList");
+    const apkContainer = document.getElementById("apkDownloadContainer");
+
+    const tutorialTikTokUrl = String(data.tutorialTikTokUrl || "").trim();
+    const validHttps = url => /^https:\/\/[^\s]+$/i.test(url);
+    const validTikTok = url => /^https:\/\/(?:(?:www|m)\.)?tiktok\.com\/|^https:\/\/(?:vm|vt)\.tiktok\.com\//i.test(url);
+
+    if (videoContainer) {
+      videoContainer.replaceChildren();
+
+      if (validTikTok(tutorialTikTokUrl)) {
+        const tutorialLink = document.createElement("a");
+        tutorialLink.className = "btn primary tutorial-tiktok-link";
+        tutorialLink.href = tutorialTikTokUrl;
+        tutorialLink.target = "_blank";
+        tutorialLink.rel = "noopener noreferrer";
+        tutorialLink.textContent = "WATCH TUTORIAL ON TIKTOK";
+        videoContainer.appendChild(tutorialLink);
+      }
+    }
+
+    if (resourceList) {
+      resourceList.replaceChildren();
+
+      for (let i = 1; i <= 3; i++) {
+        const title = String(data["resource" + i + "Title"] || "").trim();
+        const url = String(data["resource" + i + "Url"] || "").trim();
+
+        if (!title || !validHttps(url)) continue;
+
+        const link = document.createElement("a");
+        link.className = "btn secondary resource-download";
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "DOWNLOAD " + title;
+        resourceList.appendChild(link);
+      }
+    }
+
+    if (apkContainer) {
+      apkContainer.replaceChildren();
+
+      const downloadNotice = document.createElement("p");
+      downloadNotice.className = "apk-download-notice";
+      downloadNotice.textContent = "DOWNLOAD ALL 3 FILES FIRST";
+      downloadNotice.hidden = true;
+      apkContainer.appendChild(downloadNotice);
+
+      for (let i = 1; i <= 3; i++) {
+        const apkUrl = String(
+          data["apk" + i + "Url"] || (i === 1 ? data.apkUrl : "")
+        ).trim();
+
+        const apkTitle = String(
+          data["apk" + i + "Title"] ||
+          (i === 1 ? data.apkTitle || "FATAL MENU APK" : "FATAL MENU APK " + i)
+        ).trim();
+
+        if (validHttps(apkUrl)) {
+          const apkLink = document.createElement("a");
+          apkLink.className = "btn primary apk-download";
+          apkLink.href = apkUrl;
+          apkLink.download = "";
+          apkLink.textContent = "DOWNLOAD " + apkTitle;
+          apkContainer.appendChild(apkLink);
+          downloadNotice.hidden = false;
+        }
+      }
+    }
+
+    const hasTutorialContent =
+      validTikTok(tutorialTikTokUrl) ||
+      (resourceList && resourceList.children.length > 0) ||
+      (apkContainer && apkContainer.children.length > 0);
+
+    if (tutorialButton && tutorialPanel) {
+      tutorialButton.hidden = !hasTutorialContent;
+      tutorialPanel.hidden = true;
+      tutorialButton.setAttribute("aria-expanded", "false");
+
+      tutorialButton.onclick = () => {
+        const opening = tutorialPanel.hidden;
+        tutorialPanel.hidden = !opening;
+        tutorialButton.setAttribute("aria-expanded", String(opening));
+        tutorialButton.textContent = opening
+          ? "HIDE SETUP TUTORIAL"
+          : "WATCH SETUP TUTORIAL";
+      };
+    }
     const groupLink = document.getElementById("groupLink");
     if (groupLink) {
       groupLink.href = data.telegramUrl || "#";
@@ -326,14 +443,6 @@ document.getElementById("continuePayment").addEventListener("click", () => {
     alert("This package is currently unavailable.");
     return;
   }
-
-  const username = form.elements.username.value.trim();
-
-  paymentSummary.textContent =
-    "Menu: FATAL MENU" +
-    " | Username: " + username +
-    " | Duration: " + days.value + " Days" +
-    " | Total: " + peso(amount);
 
   result.textContent = "";
   paymentMethod.value = "GCash";

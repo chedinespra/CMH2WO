@@ -53,12 +53,17 @@ function showLogin() {
   $("proofImage").removeAttribute("src");
   $("loginPanel").hidden = false;
   $("adminContent").hidden = true;
+  $("fatalAssetsPanel").hidden = true;
+  $("tutorialManager").hidden = true;
+  $("passwordPanel").hidden = true;
   $("logout").hidden = true;
 }
 
 function showDashboard() {
   $("loginPanel").hidden = true;
   $("adminContent").hidden = false;
+  $("fatalAssetsPanel").hidden = false;
+  $("tutorialManager").hidden = false;
   $("logout").hidden = false;
 }
 
@@ -127,9 +132,37 @@ async function loadDashboard() {
   if ($("price15")) $("price15").value = pub.fatalPrices?.[15] || 389;
   $("price30").value = pub.fatalPrices?.[30] || 519;
   $("contactUrl").value = pub.contactUrl || "";
+  if ($("tutorialTikTokUrl")) $("tutorialTikTokUrl").value = pub.tutorialTikTokUrl || "";
   $("gcashName").value = pub.gcashName || "";
   $("gcashNumber").value = pub.gcashNumber || "";
   if ($("usdtWallet")) $("usdtWallet").value = pub.usdtWallet || "";
+  if ($("usdtRate")) $("usdtRate").value = pub.usdtRate || 58;
+  for (let i = 1; i <= 3; i++) {
+    const titleInput = $("apk" + i + "Title");
+    const status = $("apk" + i + "Status");
+
+    if (titleInput) {
+      titleInput.value = pub["apk" + i + "Title"] ||
+        (i === 1 ? pub.apkTitle || "FATAL MENU APK" : "");
+    }
+
+    if (status) {
+      const uploaded = pub["apk" + i + "Url"] ||
+        (i === 1 ? pub.apkUrl : "");
+
+      status.textContent = uploaded
+        ? "APK " + i + " uploaded."
+        : "No APK " + i + " uploaded yet.";
+    }
+  }
+for (let i = 1; i <= 3; i++) {
+    if ($("resource" + i + "Title")) {
+      $("resource" + i + "Title").value = pub["resource" + i + "Title"] || "";
+    }
+    if ($("resource" + i + "Url")) {
+      $("resource" + i + "Url").value = pub["resource" + i + "Url"] || "";
+    }
+  }
 
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const recentOrders = orders.filter(order => {
@@ -293,6 +326,71 @@ $("settingsForm").addEventListener("submit", async event => {
   }
 });
 
+// SAVE TIKTOK TUTORIAL URL AND UPLOAD THREE APK FILES
+const fatalAssetsForm = $("fatalAssetsForm");
+
+if (fatalAssetsForm) {
+  fatalAssetsForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const tutorialTikTokUrl = $("tutorialTikTokUrl")?.value.trim() || "";
+    const apkFiles = [1, 2, 3].map(i =>
+      $("apk" + i + "File")?.files?.[0] || null
+    );
+
+    const titles = [1, 2, 3].map(i =>
+      $("apk" + i + "Title")?.value.trim() || ""
+    );
+
+    for (let i = 0; i < 3; i++) {
+      if (apkFiles[i] && apkFiles[i].size > 30 * 1024 * 1024) {
+        toast("APK " + (i + 1) + " must be 30 MB or smaller.");
+        return;
+      }
+
+      if (apkFiles[i] && !/\.apk$/i.test(apkFiles[i].name)) {
+        toast("APK " + (i + 1) + " must be an APK file.");
+        return;
+      }
+    }
+
+    const formData = new FormData();
+
+    formData.append("tutorialTikTokUrl", tutorialTikTokUrl);
+
+    for (let i = 1; i <= 3; i++) {
+      formData.append("apk" + i + "Title", titles[i - 1]);
+
+      if (apkFiles[i - 1]) {
+        formData.append("apkFile" + i, apkFiles[i - 1]);
+      }
+    }
+
+    const submitButton =
+      fatalAssetsForm.querySelector('button[type="submit"]');
+
+    try {
+      if (submitButton) submitButton.disabled = true;
+
+      const result = await api("/api/admin/fatal-assets", {
+        method: "POST",
+        headers: {
+          "X-CSRF-Token": csrf
+        },
+        body: formData
+      });
+
+      toast(result.message || "Files uploaded successfully.");
+
+      fatalAssetsForm.reset();
+      await loadDashboard();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+}
 // BINANCE TUTORIAL IMAGE PREVIEWS
 for (let step = 1; step <= 9; step++) {
   const input = $(`tutorialImage${step}`);

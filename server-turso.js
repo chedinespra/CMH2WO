@@ -355,6 +355,29 @@ const proofUpload = multer({
     callback(null, true);
   }
 });
+
+// FATAL MENU ASSET UPLOADS (SUPABASE)
+const fatalAssetsUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 50 * 1024 * 1024,
+    files: 3
+  },
+  fileFilter: (_req, file, callback) => {
+    if (/^apkFile[123]$/.test(file.fieldname)) {
+      if (!/\.apk$/i.test(file.originalname)) {
+        return callback(new Error("Only APK files are allowed."));
+      }
+      return callback(null, true);
+    }
+
+    callback(new Error("Unexpected upload field."));
+  }
+}).fields([
+  { name: "apkFile1", maxCount: 1 },
+  { name: "apkFile2", maxCount: 1 },
+  { name: "apkFile3", maxCount: 1 }
+]);
 const tutorialUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 9 },
@@ -396,9 +419,25 @@ app.get("/api/public", asyncRoute(async (_req, res) => {
     gcashNumber: settings.gcashNumber || "",
     fatalPrices: FATAL_PRICES,
     usdtWallet: settings.usdtWallet || "",
+    usdtRate: Number(settings.usdtRate) || 58,
     contactUrl: settings.contactUrl || "",
     telegramUrl: settings.telegramUrl || "",
     tiktokUrl: settings.tiktokUrl || "",
+    tutorialTikTokUrl: settings.tutorialTikTokUrl || "",
+    apkTitle: settings.apkTitle || "",
+    apkUrl: settings.apkUrl || "",
+    apk1Title: settings.apk1Title || settings.apkTitle || "FATAL MENU APK",
+    apk1Url: settings.apk1Url || settings.apkUrl || "",
+    apk2Title: settings.apk2Title || "",
+    apk2Url: settings.apk2Url || "",
+    apk3Title: settings.apk3Title || "",
+    apk3Url: settings.apk3Url || "",
+    resource1Title: settings.resource1Title || "",
+    resource1Url: settings.resource1Url || "",
+    resource2Title: settings.resource2Title || "",
+    resource2Url: settings.resource2Url || "",
+    resource3Title: settings.resource3Title || "",
+    resource3Url: settings.resource3Url || "",
     qrUrl: qrExists
       ? `/api/qr?v=${encodeURIComponent(settings.qrFilename)}`
       : null
@@ -939,6 +978,131 @@ app.post(
     }
   })
 );
+// FATAL MENU VIDEO AND THREE APK UPLOADS
+app.post(
+  "/api/admin/fatal-assets",
+  requireAdmin,
+  csrfCheck,
+  fatalAssetsUpload,
+  asyncRoute(async (req, res) => {
+    try {
+      const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const bucket = process.env.SUPABASE_BUCKET || "fatal-files";
+
+      if (!supabaseUrl || !supabaseKey) {
+        return res.status(503).json({
+          error: "Supabase storage is not configured on the server."
+        });
+      }
+
+      const files = req.files || {};
+      const video = files.tutorialVideo?.[0];
+      const apkFiles = [1, 2, 3].map(i =>
+        files["apkFile" + i]?.[0] || null
+      );
+      const body = req.body || {};
+
+      if (video && video.size > 50 * 1024 * 1024) {
+        return res.status(400).json({
+          error: "Tutorial video must be 50 MB or smaller."
+        });
+      }
+
+      for (let i = 0; i < 3; i++) {
+        if (apkFiles[i] && apkFiles[i].size > 30 * 1024 * 1024) {
+          return res.status(400).json({
+            error: "APK " + (i + 1) + " exceeds the 30 MB limit."
+          });
+        }
+      }
+
+      const hasTitles = [1, 2, 3].some(i =>
+        Object.prototype.hasOwnProperty.call(body, "apk" + i + "Title")
+      );
+
+      const tutorialTikTokUrl = String(body.tutorialTikTokUrl || "").trim().slice(0, 500);
+      const validTikTok = /^https:\/\/(?:(?:www|m)\.)?tiktok\.com\/|^https:\/\/(?:vm|vt)\.tiktok\.com\//i.test(tutorialTikTokUrl);
+      if (tutorialTikTokUrl && !validTikTok) {
+        return res.status(400).json({ error: "Enter a valid TikTok post URL." });
+      }
+
+      if (!apkFiles.some(Boolean) && !hasTitles && body.tutorialTikTokUrl === undefined) {
+        return res.status(400).json({
+          error: "Select a video, an APK file, or enter an APK title."
+        });
+      }
+
+      async function uploadAsset(file, folder, extension) {
+        const objectPath =
+          `fatal-menu/${folder}/${crypto.randomUUID()}${extension}`;
+        const encodedPath =
+          objectPath.split("/").map(encodeURIComponent).join("/");
+        const uploadUrl =
+          `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
+
+        const response = await fetch(uploadUrl, {
+          method: "POST",
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            "Content-Type": file.mimetype,
+            "x-upsert": "true"
+          },
+          body: file.buffer
+        });
+
+        if (!response.ok) {
+          const detail = await response.text();
+          console.error("Supabase asset upload failed:", response.status, detail.slice(0, 500));
+          throw new Error(`Supabase upload failed (${response.status}).`);
+        }
+
+        return `${supabaseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
+      }
+
+      const updates = {};
+      updates.tutorialTikTokUrl = tutorialTikTokUrl;
+
+for (let i = 1; i <= 3; i++) {
+        const file = apkFiles[i - 1];
+
+        if (file) {
+          updates["apk" + i + "Url"] =
+            await uploadAsset(file, "apk-" + i, ".apk");
+        }
+
+        const titleKey = "apk" + i + "Title";
+
+        if (Object.prototype.hasOwnProperty.call(body, titleKey)) {
+          updates[titleKey] = String(body[titleKey] || "").trim().slice(0, 80);
+        }
+      }
+
+      for (const [key, value] of Object.entries(updates)) {
+        await db.execute({
+          sql: `INSERT INTO settings(key,value)
+                VALUES(?,?)
+                ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+          args: [key, value]
+        });
+      }
+
+      res.json({
+        message: "FATAL MENU assets saved successfully.",
+        tutorialTikTokUrl: updates.tutorialTikTokUrl || null,
+        apk1Url: updates.apk1Url || null,
+        apk2Url: updates.apk2Url || null,
+        apk3Url: updates.apk3Url || null
+      });
+    } catch (error) {
+      console.error("FATAL asset upload error:", error.message);
+      res.status(500).json({
+        error: error.message || "Could not upload FATAL MENU assets."
+      });
+    }
+  })
+);
 // ADMIN SETTINGS
 app.get("/api/admin/settings", requireAdmin, asyncRoute(async (_req, res) => {
   const settings = await getSettings();
@@ -951,9 +1115,25 @@ app.get("/api/admin/settings", requireAdmin, asyncRoute(async (_req, res) => {
     gcashName: settings.gcashName || "",
     gcashNumber: settings.gcashNumber || "",
     usdtWallet: settings.usdtWallet || '',
+    usdtRate: Number(settings.usdtRate) || 58,
     contactUrl: settings.contactUrl || "",
     telegramUrl: settings.telegramUrl || "",
     tiktokUrl: settings.tiktokUrl || "",
+    tutorialTikTokUrl: settings.tutorialTikTokUrl || "",
+    apkTitle: settings.apkTitle || "",
+    apkUrl: settings.apkUrl || "",
+    apk1Title: settings.apk1Title || settings.apkTitle || "FATAL MENU APK",
+    apk1Url: settings.apk1Url || settings.apkUrl || "",
+    apk2Title: settings.apk2Title || "",
+    apk2Url: settings.apk2Url || "",
+    apk3Title: settings.apk3Title || "",
+    apk3Url: settings.apk3Url || "",
+    resource1Title: settings.resource1Title || "",
+    resource1Url: settings.resource1Url || "",
+    resource2Title: settings.resource2Title || "",
+    resource2Url: settings.resource2Url || "",
+    resource3Title: settings.resource3Title || "",
+    resource3Url: settings.resource3Url || "",
     hasQr: !!settings.qrFilename
   });
 }));
@@ -976,6 +1156,14 @@ app.post(
       if (body.usdtWallet !== undefined) {
         updates.usdtWallet = String(body.usdtWallet).trim().slice(0, 200);
       }
+
+      if (body.usdtRate !== undefined) {
+        const rate = Number(body.usdtRate);
+        if (!Number.isFinite(rate) || rate < 1 || rate > 1000) {
+          return res.status(400).json({ error: "Invalid USDT conversion rate." });
+        }
+        updates.usdtRate = String(Number(rate.toFixed(4)));
+      }
       for (const key of ["gcashName", "gcashNumber"]) {
         if (body[key] !== undefined) {
           const maxLength = key === "gcashName" ? 100 : 30;
@@ -993,7 +1181,12 @@ app.post(
         }
       }
 
-      for (const key of ["contactUrl", "telegramUrl", "tiktokUrl"]) {
+      for (const key of ["resource1Title", "resource2Title", "resource3Title", "apk1Title", "apk2Title", "apk3Title"]) {
+        if (body[key] !== undefined) {
+          updates[key] = String(body[key]).trim().slice(0, 80);
+        }
+      }
+      for (const key of ["contactUrl", "telegramUrl", "tiktokUrl", "resource1Url", "resource2Url", "resource3Url"]) {
         if (body[key] !== undefined) {
           const value = String(body[key]).trim().slice(0, 500);
           if (value && !/^https:\/\/[^\s]+$/i.test(value)) {
@@ -1112,7 +1305,7 @@ app.get(["/admin", "/admin.html"], (_req, res) => {
 });
 
 app.get("/admin.js", (_req, res) => {
-  res.sendFile(path.join(ROOT, "admin.js"));
+  res.sendFile(path.join(PUBLIC_DIR, "admin.js"));
 });
 
 // HEALTH CHECK
