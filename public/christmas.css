@@ -1,0 +1,109 @@
+﻿/* FATAL MENU - PREMIUM CHRISTMAS ADD-ON */
+#christmasIntro {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(112, 12, 28, .28), transparent 55%),
+    linear-gradient(145deg, #080808, #16090c 55%, #080808);
+  color: #fff;
+  font-family: inherit;
+}
+
+#christmasIntro.hidden {
+  display: none;
+}
+
+#christmasIntro .christmas-card {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 440px);
+  padding: 42px 24px;
+  text-align: center;
+  border: 1px solid rgba(210, 166, 82, .4);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(25, 20, 20, .96), rgba(8, 8, 8, .98));
+  box-shadow: 0 0 65px rgba(125, 13, 32, .22), inset 0 0 35px rgba(190, 145, 65, .04);
+}
+
+#christmasIntro .christmas-label {
+  color: #c9a45e;
+  font-size: 10px;
+  letter-spacing: 5px;
+  font-weight: 700;
+}
+
+#christmasIntro .christmas-tree {
+  width: 130px;
+  height: 145px;
+  margin: 18px auto 24px;
+  filter: drop-shadow(0 0 18px rgba(194, 31, 53, .3));
+}
+
+#christmasIntro h1 {
+  margin: 0;
+  color: #e4c17b;
+  font-size: clamp(30px, 8vw, 43px);
+  line-height: 1.1;
+  letter-spacing: 2px;
+  font-weight: 900;
+}
+
+#christmasIntro .christmas-subtitle {
+  margin: 14px 0 28px;
+  color: #c5bdb7;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+#christmasIntro .christmas-enter {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #d5b36d;
+  border-radius: 7px;
+  background: linear-gradient(100deg, #8e1428, #bd263c);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 5px 24px rgba(155, 20, 43, .25);
+}
+
+#christmasIntro .christmas-enter:hover {
+  filter: brightness(1.15);
+}
+
+#christmasIntro .christmas-skip {
+  display: block;
+  margin: 18px auto 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #938982;
+  font-size: 11px;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+
+#christmasIntro .christmas-snow {
+  position: absolute;
+  top: -15px;
+  z-index: 1;
+  color: #fff;
+  opacity: .65;
+  pointer-events: none;
+  animation: christmasFall linear infinite;
+}
+
+@keyframes christmasFall {
+  to { transform: translate3d(35px, 110vh, 0) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #christmasIntro .christmas-snow { animation: none; }
+}

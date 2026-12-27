@@ -6,8 +6,28 @@
   <meta name="theme-color" content="#090909">
   <title>FATAL MENU</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/christmas.css">
 </head>
 <body>
+<div id="christmasIntro" role="dialog" aria-label="Christmas welcome">
+  <div id="christmasSnow" aria-hidden="true"></div>
+  <div class="christmas-card">
+    <div class="christmas-label">FATAL MENU PRESENTS</div>
+    <svg class="christmas-tree" viewBox="0 0 130 145" aria-hidden="true">
+      <path d="M65 8 L39 48 H52 L25 82 H48 L15 116 H115 L82 82 H105 L78 48 H91 Z" fill="#174d35" stroke="#c9a45e" stroke-width="1.5"/>
+      <path d="M57 116 H73 V137 H57 Z" fill="#8b542b"/>
+      <path d="M65 1 L69 10 L79 11 L72 18 L74 28 L65 23 L56 28 L58 18 L51 11 L61 10 Z" fill="#e4c17b"/>
+      <circle cx="49" cy="53" r="3" fill="#d4a84e"/>
+      <circle cx="77" cy="68" r="3" fill="#a51e35"/>
+      <circle cx="43" cy="91" r="3" fill="#d4a84e"/>
+      <circle cx="88" cy="99" r="3" fill="#a51e35"/>
+    </svg>
+    <h1>MERRY<br>CHRISTMAS</h1>
+    <p class="christmas-subtitle">Celebrate the season with FATAL MENU.</p>
+    <button id="christmasEnter" class="christmas-enter" type="button">ENTER STORE</button>
+    <button id="christmasSkip" class="christmas-skip" type="button">SKIP INTRO</button>
+  </div>
+</div>
 
 <header class="topbar">
   <div class="brand">FATAL <span>MENU</span></div>
@@ -310,5 +330,6 @@
 
 <script src="/receipt.js"></script>
 <script src="/app.js"></script>
+    <script src="/christmas.js"></script>
 </body>
 </html>
