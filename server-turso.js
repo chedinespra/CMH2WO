@@ -1970,6 +1970,199 @@ app.post(
   })
 );
 
+// TELEGRAM BOT INTEGRATION
+const TELEGRAM_STORE_URL = "https://h2wo-store.onrender.com";
+
+async function sendTelegramMessage(chatId, text, replyMarkup) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error("Telegram bot token is missing.");
+
+  const response = await fetch(
+    "https://api.telegram.org/bot" + token + "/sendMessage",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {})
+      })
+    }
+  );
+
+  const result = await response.json();
+  if (!response.ok || !result.ok) {
+    throw new Error("Telegram message could not be sent.");
+  }
+}
+
+async function handleTelegramMessage(message) {
+  if (!message || !message.chat || typeof message.text !== "string") return;
+
+  const chatId = message.chat.id;
+  const text = message.text.trim();
+  const command = (text.split(/\s+/)[0] || "").split("@")[0].toLowerCase();
+  const lower = text.toLowerCase();
+
+  const storeButton = {
+    inline_keyboard: [[
+      { text: "OPEN H2WO STORE", url: TELEGRAM_STORE_URL }
+    ]]
+  };
+
+  if (command === "/start") {
+    return sendTelegramMessage(
+      chatId,
+      "Welcome to <b>H2WO STORE Assistant</b>!\n\nI can help you with FATAL MENU access, prices, payment instructions, and customer support.\n\nUse /help to see available commands.",
+      storeButton
+    );
+  }
+
+  if (command === "/store") {
+    return sendTelegramMessage(
+      chatId,
+      "Open the official H2WO STORE here:",
+      storeButton
+    );
+  }
+
+  if (command === "/help") {
+    return sendTelegramMessage(
+      chatId,
+      "<b>H2WO STORE Commands</b>\n\n/start - Welcome message\n/store - Open official store\n/access - Purchase instructions\n/help - Show commands\n/contact - Customer support\n\nYou can also ask about prices, payments, or your access key."
+    );
+  }
+
+  if (command === "/access") {
+    return sendTelegramMessage(
+      chatId,
+      "<b>How to purchase FATAL MENU access</b>\n\n1. Open H2WO STORE and log in or create an account.\n2. Select your preferred access duration.\n3. Choose GCash or USDT/Binance payment.\n4. Follow the payment instructions and submit your payment proof.\n5. Wait for admin verification and approval.\n6. After approval, the admin manually assigns your access key. Check MY ACCOUNT to view it once assigned.\n\n<b>Prices</b>\n1 Day - ₱129\n7 Days - ₱259\n15 Days - ₱389\n30 Days - ₱519",
+      storeButton
+    );
+  }
+
+  if (command === "/contact") {
+    const settings = await getSettings();
+    const contactUrl = settings.contactUrl || "";
+
+    if (contactUrl) {
+      return sendTelegramMessage(
+        chatId,
+        "Contact H2WO STORE customer support:",
+        {
+          inline_keyboard: [[
+            { text: "CONTACT SUPPORT", url: contactUrl }
+          ]]
+        }
+      );
+    }
+
+    return sendTelegramMessage(
+      chatId,
+      "Customer support link is not configured yet. Please visit H2WO STORE and check its contact section.",
+      storeButton
+    );
+  }
+
+  if (/price|how much|cost|rates/.test(lower)) {
+    return sendTelegramMessage(
+      chatId,
+      "<b>FATAL MENU Prices</b>\n\n1 Day - ₱129\n7 Days - ₱259\n15 Days - ₱389\n30 Days - ₱519\n\nVisit the store to purchase.",
+      storeButton
+    );
+  }
+
+  if (/payment|gcash|binance|usdt|pay/.test(lower)) {
+    return sendTelegramMessage(
+      chatId,
+      "H2WO STORE accepts GCash and USDT/Binance payments. Open the store, select your access duration, and follow the displayed payment instructions. Submit your payment proof for admin verification.",
+      storeButton
+    );
+  }
+
+  if (/key|activation|approved|access/.test(lower)) {
+    return sendTelegramMessage(
+      chatId,
+      "Access keys are manually assigned by the admin after payment verification and approval. Once assigned, you can view your key in your MY ACCOUNT dashboard."
+    );
+  }
+
+  if (/hello|hi|hey|good morning|good afternoon/.test(lower)) {
+    return sendTelegramMessage(
+      chatId,
+      "Hello! Welcome to H2WO STORE. Type /help to see what I can assist you with."
+    );
+  }
+
+  return sendTelegramMessage(
+    chatId,
+    "I'm the H2WO STORE Assistant. I can help with prices, payments, and access instructions. Type /help to see available commands."
+  );
+}
+
+app.post("/telegram/webhook", asyncRoute(async (req, res) => {
+  const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const receivedSecret = req.get("X-Telegram-Bot-Api-Secret-Token") || "";
+
+  if (!expectedSecret || receivedSecret !== expectedSecret) {
+    return res.sendStatus(403);
+  }
+
+  if (!process.env.TELEGRAM_BOT_TOKEN) {
+    return res.sendStatus(503);
+  }
+
+  const message = req.body && req.body.message;
+
+  if (message) {
+    await handleTelegramMessage(message);
+  }
+
+  res.sendStatus(200);
+}));
+
+async function registerTelegramWebhook() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const origin = process.env.APP_ORIGIN;
+
+  if (!token || !secret || !origin) {
+    console.warn("Telegram webhook not registered: required environment configuration is missing.");
+    return;
+  }
+
+  try {
+    const webhookUrl = origin.replace(/\/+$/, "") + "/telegram/webhook";
+
+    const response = await fetch(
+      "https://api.telegram.org/bot" + token + "/setWebhook",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: webhookUrl,
+          secret_token: secret,
+          allowed_updates: ["message"]
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+      console.error("Telegram webhook registration failed.");
+      return;
+    }
+
+    console.log("Telegram webhook registered successfully.");
+  } catch (error) {
+    console.error("Telegram webhook registration error:", error.message);
+  }
+}
+
+// END TELEGRAM BOT INTEGRATION
+
 // FRONTEND
 app.get("/admin.js", (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "admin.js"));
@@ -2176,6 +2369,7 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`H2WO STORE running on port ${PORT}`);
+      registerTelegramWebhook();
     });
   } catch (error) {
     console.error("Could not start H2WO STORE:", error);
