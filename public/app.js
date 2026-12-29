@@ -63,9 +63,9 @@ const translations = {
     continue: "CONTINUAR",
     title: "FATAL MENU",
     description: "Escolha seu plano de assinatura.",
-    username: "Digite seu nome de usuÃƒÂ¡rio",
-    duration: "Selecione a duraÃƒÂ§ÃƒÂ£o",
-    payment: "MÃƒâ€°TODO DE PAGAMENTO",
+    username: "Digite seu nome de usu\u00E1rio",
+    duration: "Selecione a dura\u00E7\u00E3o",
+    payment: "M\u00C9TODO DE PAGAMENTO",
     submit: "ENVIAR PAGAMENTO"
   },
   id: {
@@ -348,7 +348,7 @@ async function loadStore() {
 
         const icon = document.createElement("span");
         icon.className = "tutorial-tiktok-icon";
-        icon.textContent = "Ã¢â„¢Âª";
+        icon.textContent = "\u266A";
 
         const label = document.createElement("span");
         label.textContent = "WATCH ON TIKTOK";
@@ -420,7 +420,7 @@ async function loadStore() {
         download.href = apkUrl;
         download.target = "_blank";
         download.rel = "noopener noreferrer";
-        download.textContent = "Ã¢â€ â€œ DOWNLOAD APK";
+        download.textContent = "DOWNLOAD APK";
 
         card.append(fileIcon, details, download);
         apkContainer.appendChild(card);
@@ -910,6 +910,8 @@ function renderCustomerDashboard(data) {
   customerLoginHistory.replaceChildren();
   customerTransactions.replaceChildren();
   customerAccessKeys.replaceChildren();
+  const accessKeysToggle = document.getElementById("accessKeysToggle");
+  accessKeysToggle.replaceChildren();
 
   const transactions = data.transactions || [];
   const keys = transactions.filter(
@@ -917,23 +919,130 @@ function renderCustomerDashboard(data) {
   );
 
   if (!keys.length) {
-    customerAccessKeys.append(customerElement("p", "muted", "No approved access keys yet."));
+    customerAccessKeys.append(
+      customerElement("p", "muted", "No approved access keys yet.")
+    );
   } else {
-    keys.forEach(transaction => {
-      const card = customerElement("div", "account-record");
-      card.append(
-        customerElement("strong", "", "Order " + (transaction.transactionId || transaction.id)),
-        customerElement("p", "", "Access key: " + transaction.accessKey),
-        customerElement("p", "muted", "Key saved: " + customerDate(transaction.accessKeySentAt))
+    const sortedKeys = keys.sort((a, b) =>
+      new Date(b.accessKeySentAt || 0) - new Date(a.accessKeySentAt || 0)
+    );
+    const accessKeyCards = [];
+    sortedKeys.forEach(transaction => {
+      const keyText = String(transaction.accessKey);
+      const card = customerElement("div", "access-key-card");
+
+      const header = customerElement("div", "access-key-header");
+      const order = customerElement(
+        "strong",
+        "access-key-order",
+        "ORDER " + (transaction.transactionId || transaction.id)
       );
+      const status = customerElement("span", "access-key-status", "APPROVED");
+      header.append(order, status);
+
+      const label = customerElement("p", "access-key-label", "YOUR ACCESS KEY");
+      const keyBox = customerElement("div", "access-key-value", keyText);
+
+      const copyButton = customerElement("button", "access-key-copy", "COPY ACCESS KEY");
+      copyButton.type = "button";
+
+      copyButton.addEventListener("click", async () => {
+        copyButton.disabled = true;
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(keyText);
+          } else {
+            const temporaryInput = document.createElement("textarea");
+            temporaryInput.value = keyText;
+            temporaryInput.setAttribute("readonly", "");
+            temporaryInput.style.position = "fixed";
+            temporaryInput.style.opacity = "0";
+            document.body.appendChild(temporaryInput);
+            temporaryInput.select();
+            temporaryInput.setSelectionRange(0, temporaryInput.value.length);
+
+            const copied = document.execCommand("copy");
+            temporaryInput.remove();
+
+            if (!copied) throw new Error("Copy failed");
+          }
+
+          copyButton.textContent = "COPIED!";
+          copyButton.classList.add("copied");
+        } catch (error) {
+          copyButton.textContent = "COPY FAILED - SELECT KEY";
+        } finally {
+          copyButton.disabled = false;
+          setTimeout(() => {
+            copyButton.textContent = "COPY ACCESS KEY";
+            copyButton.classList.remove("copied");
+          }, 2200);
+        }
+      });
+
+      const saved = customerElement(
+        "p",
+        "access-key-saved",
+        "Key saved: " + customerDate(transaction.accessKeySentAt)
+      );
+
+      card.hidden = accessKeyCards.length >= 1;
+      accessKeyCards.push(card);
+      card.append(header, label, keyBox, copyButton, saved);
       customerAccessKeys.append(card);
     });
+    if (accessKeyCards.length > 1) {
+      const toggle = customerElement("button", "history-toggle", "SHOW ALL");
+      toggle.type = "button";
+      let expanded = false;
+      toggle.addEventListener("click", () => {
+        expanded = !expanded;
+        accessKeyCards.forEach((card, index) => {
+          card.hidden = !expanded && index >= 1;
+        });
+        toggle.textContent = expanded ? "SHOW LESS" : "SHOW ALL";
+      });
+      accessKeysToggle.append(toggle);
+    }
+  }
+  function renderExpandableHistory(container, records, createRecord, emptyMessage, toggleTarget = null, initialLimit = 3) {
+    container.replaceChildren();
+    if (toggleTarget) toggleTarget.replaceChildren();
+
+    if (!records.length) {
+      container.append(customerElement("p", "muted", emptyMessage));
+      return;
+    }
+
+    const cards = records.map((record, index) => {
+      const card = createRecord(record);
+      card.hidden = index >= initialLimit;
+      container.append(card);
+      return card;
+    });
+
+    if (records.length > initialLimit) {
+      const toggle = customerElement("button", "history-toggle", "SHOW ALL");
+      toggle.type = "button";
+      let expanded = false;
+
+      toggle.addEventListener("click", () => {
+        expanded = !expanded;
+        cards.forEach((card, index) => {
+          card.hidden = !expanded && index >= initialLimit;
+        });
+        toggle.textContent = expanded ? "SHOW LESS" : "SHOW ALL";
+      });
+
+      (toggleTarget || container).append(toggle);
+    }
   }
 
-  if (!transactions.length) {
-    customerTransactions.append(customerElement("p", "muted", "No transactions found."));
-  } else {
-    transactions.forEach(transaction => {
+  renderExpandableHistory(
+    customerTransactions,
+    transactions,
+    transaction => {
       const card = customerElement("div", "account-record");
       card.append(
         customerElement("strong", "", "Order " + (transaction.transactionId || transaction.id)),
@@ -944,21 +1053,26 @@ function renderCustomerDashboard(data) {
         customerElement("p", "", "Status: " + (transaction.status || "PENDING")),
         customerElement("p", "muted", "Created: " + customerDate(transaction.createdAt))
       );
-      customerTransactions.append(card);
-    });
-  }
+      return card;
+    },
+    "No transactions found.",
+    document.getElementById("transactionHistoryToggle"),
+    1
+  );
 
   const history = data.loginHistory || [];
-  if (!history.length) {
-    customerLoginHistory.append(customerElement("p", "muted", "No login history found."));
-  } else {
-    history.forEach(entry => {
-      customerLoginHistory.append(
-        customerElement("p", "account-record",
-          (entry.method || "LOGIN") + " â€” " + customerDate(entry.loggedInAt))
-      );
-    });
-  }
+
+  renderExpandableHistory(
+    customerLoginHistory,
+    history,
+    entry => customerElement("p", "account-record",
+      (entry.method || "LOGIN") + " - " + customerDate(entry.loggedInAt)
+    ),
+    "No login history found.",
+    document.getElementById("loginHistoryToggle"),
+    1
+  );
+
 
   customerCsrfToken = data.csrfToken || customerCsrfToken;
   customerAuthenticated = true;

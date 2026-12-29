@@ -1,4 +1,4 @@
-﻿* {
+* {
   box-sizing: border-box;
 }
 
@@ -991,7 +991,7 @@ footer a {
 
 
 /* =========================================================
-   H2WO STORE ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â PREMIUM INTERACTION LAYER
+   FATAL MENU STORE
    Visual-only overrides: checkout and API behavior unchanged.
    ========================================================= */
 :root {
@@ -1176,7 +1176,7 @@ button:focus-visible, a:focus-visible {
 
 
 /* =========================================================
-   H2WO ADMIN ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â REFINED PREMIUM THEME + MOTION
+   FATAL MENU ADMIN
    CSS-only layer; authentication and dashboard logic unchanged.
    ========================================================= */
 :root {
@@ -3075,5 +3075,174 @@ body:has(#homePage:not([hidden])) #homePage {
 
   .account-auth-switch {
     flex-direction: column;
+  }
+}
+
+
+/* FATAL MENU - CUSTOMER ACCESS KEY CARD */
+.access-key-card {
+  padding: 18px;
+  margin-top: 12px;
+  background: linear-gradient(145deg, #171010, #0b0b0b);
+  border: 1px solid #482124;
+  border-left: 3px solid #ed1c24;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.access-key-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.access-key-order {
+  color: #f5f5f5;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.access-key-status {
+  padding: 5px 9px;
+  color: #ff777c;
+  background: rgba(237, 28, 36, .12);
+  border: 1px solid rgba(237, 28, 36, .35);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+.access-key-label {
+  margin: 20px 0 8px;
+  color: #aaa;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.access-key-value {
+  padding: 14px;
+  color: #fff;
+  background: #050505;
+  border: 1px solid #383838;
+  border-radius: 7px;
+  font-family: Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;
+}
+
+.access-key-copy {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 11px 15px;
+  color: #fff;
+  background: #c9151d;
+  border: 1px solid #ed1c24;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.access-key-copy:hover {
+  background: #ed1c24;
+}
+
+.access-key-copy.copied {
+  background: #176b3a;
+  border-color: #23894d;
+}
+
+.access-key-copy:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.access-key-saved {
+  margin: 11px 0 0;
+  color: #929292;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .access-key-card {
+    padding: 14px;
+  }
+
+  .access-key-value {
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .access-key-copy {
+    min-height: 48px;
+  }
+}
+
+/* CUSTOMER HISTORY EXPAND / COLLAPSE */
+.history-toggle {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  color: #ff6268;
+  background: #111;
+  border: 1px solid #482124;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.history-toggle:hover {
+  color: #fff;
+  background: #241012;
+  border-color: #ed1c24;
+}
+
+@media (max-width: 600px) {
+  .history-toggle {
+    min-height: 46px;
+  }
+}
+/* TRANSACTION HISTORY HEADER */
+.account-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.account-section-heading h3 {
+  margin: 0;
+}
+
+.account-section-heading .history-toggle {
+  width: auto;
+  min-width: 95px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .account-section-heading {
+    gap: 8px;
+  }
+
+  .account-section-heading .history-toggle {
+    min-width: 85px;
+    padding: 9px 10px;
   }
 }
