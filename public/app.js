@@ -11,6 +11,7 @@ const packagePage = document.getElementById("packagePage");
 const paymentPage = document.getElementById("paymentPage");
 const confirmationPage = document.getElementById("confirmationPage");
 const accountPage = document.getElementById("accountPage");
+const accessKeysPage = document.getElementById("accessKeysPage");
 const customerAuthPanel = document.getElementById("customerAuthPanel");
 const customerDashboard = document.getElementById("customerDashboard");
 const customerLoginForm = document.getElementById("customerLoginForm");
@@ -83,7 +84,7 @@ const translations = {
 let currentLanguage = "en";
 
 function showPage(page) {
-  [welcomePage, languagePage, homePage, tutorialsPage, packagePage, paymentPage, confirmationPage, accountPage]
+  [welcomePage, languagePage, homePage, tutorialsPage, packagePage, paymentPage, confirmationPage, accountPage, accessKeysPage]
     .forEach(item => {
       if (item) item.hidden = item !== page;
     });
@@ -808,6 +809,13 @@ loadStore();
         binanceTutorial.hidden = true;
         trackingPanel.hidden = true;
         showPage(accountPage);
+        loadCustomerDashboard();
+      }
+
+      if (page === "keys") {
+        binanceTutorial.hidden = true;
+        trackingPanel.hidden = true;
+        showPage(accessKeysPage);
         loadCustomerDashboard();
       }
 

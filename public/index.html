@@ -52,6 +52,11 @@
       <span class="sidebar-text">MY ACCOUNT</span>
     </button>
 
+    <button type="button" class="sidebar-item" data-sidebar-page="keys">
+      <span class="sidebar-icon access-key-sidebar-icon">&#128273;</span>
+      <span class="sidebar-text">MY ACCESS KEY</span>
+    </button>
+
     <a class="sidebar-item" href="https://t.me/+jomXsgOkv9NkMTBl" target="_blank" rel="noopener">
       <span class="sidebar-icon">&#10148;</span>
       <span class="sidebar-text">Telegram Group</span>
@@ -444,16 +449,6 @@
 
       <div class="account-section">
         <div class="account-section-heading">
-          <h3>MY ACCESS KEYS</h3>
-          <div id="accessKeysToggle"></div>
-        </div>
-        <div id="customerAccessKeys">
-          <p class="muted">No approved access keys yet.</p>
-        </div>
-      </div>
-
-      <div class="account-section">
-        <div class="account-section-heading">
           <h3>TRANSACTION HISTORY</h3>
           <div id="transactionHistoryToggle"></div>
         </div>
@@ -473,6 +468,23 @@
       </div>
 
       <div id="customerDashboardMessage" class="result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMER ACCESS KEY PAGE -->
+  <section id="accessKeysPage" class="panel account-page" hidden>
+    <p class="eyebrow">FATAL MENU / PREMIUM ACCESS</p>
+    <h2>MY ACCESS KEY</h2>
+    <p class="muted">Your approved RIO RISE access keys are displayed here.</p>
+
+    <div class="account-section">
+      <div class="account-section-heading">
+        <h3>YOUR ACCESS KEYS</h3>
+        <div id="accessKeysToggle"></div>
+      </div>
+      <div id="customerAccessKeys">
+        <p class="muted">No approved access keys yet.</p>
+      </div>
     </div>
   </section>
 </main>

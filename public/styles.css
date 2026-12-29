@@ -3572,3 +3572,30 @@ body:has(#homePage:not([hidden])) #homePage {
   height: 1px;
   background: #303030;
 }
+/* FATAL MENU - 3D GOLD ACCESS KEY ICON */
+.sidebar-nav .access-key-sidebar-icon {
+    color: #ffd45c;
+    font-size: 21px;
+    background: linear-gradient(145deg, #594018, #21170a);
+    border: 1px solid #d6a83e;
+    border-radius: 9px;
+    text-shadow:
+        1px 1px 0 #8a5a0a,
+        2px 2px 0 #4b3008,
+        0 0 9px rgba(255, 196, 61, .55);
+    box-shadow:
+        0 4px 0 #090806,
+        inset 0 1px 0 rgba(255, 238, 174, .45),
+        0 0 10px rgba(218, 164, 45, .18);
+}
+
+.sidebar-nav .sidebar-item:hover .access-key-sidebar-icon,
+.sidebar-nav .sidebar-item.active .access-key-sidebar-icon {
+    color: #fff0a6;
+    border-color: #ffe08a;
+    background: linear-gradient(145deg, #8b6420, #38240b);
+    box-shadow:
+        0 4px 0 #08080b,
+        0 0 15px rgba(255, 196, 61, .38),
+        inset 0 1px 0 rgba(255, 245, 194, .55);
+}
