@@ -9,7 +9,7 @@
     "setup-admin": "node create-admin.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
