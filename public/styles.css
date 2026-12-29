@@ -3246,3 +3246,329 @@ body:has(#homePage:not([hidden])) #homePage {
     padding: 9px 10px;
   }
 }
+
+/* CUSTOMER ACCOUNT SWITCH */
+.account-switch-note {
+  margin: 5px 0 0;
+  color: #aaa;
+  font-size: 12px;
+  text-align: center;
+}
+
+.account-form .account-switch-note button {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ed1c24;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.account-form .account-switch-note button:hover {
+  color: #ff6268;
+  text-decoration: underline;
+}
+
+/* CUSTOMER PASSWORD VISIBILITY */
+.password-field {
+  position: relative;
+  width: 100%;
+}
+
+.account-form .password-field input {
+  width: 100%;
+  padding-right: 70px;
+}
+
+.account-form .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  width: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 4px 7px;
+  border: 1px solid #333;
+  border-radius: 5px;
+  background: #151515;
+  color: #ed1c24;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.account-form .password-toggle:hover {
+  border-color: #ed1c24;
+  color: #ff6268;
+}
+
+/* FINAL SIDEBAR AND HAMBURGER FIX */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 102;
+}
+
+.sidebar-toggle {
+  position: relative;
+  z-index: 103;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sidebar-toggle span {
+  display: block;
+  width: 19px;
+  height: 2px;
+  flex: 0 0 2px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+@media (min-width: 851px) {
+  .sidebar-ready #appSidebar {
+    width: 76px !important;
+  }
+
+  .sidebar-ready.sidebar-expanded #appSidebar {
+    width: 250px !important;
+  }
+
+  .sidebar-ready #appSidebar .sidebar-brand,
+  .sidebar-ready #appSidebar .sidebar-text {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+
+  .sidebar-ready.sidebar-expanded #appSidebar .sidebar-brand,
+  .sidebar-ready.sidebar-expanded #appSidebar .sidebar-text {
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
+
+  .sidebar-ready #appSidebar .sidebar-logo-image {
+    width: 45px !important;
+    height: 45px !important;
+  }
+
+  .sidebar-ready.sidebar-expanded #appSidebar .sidebar-logo-image {
+    width: 105px !important;
+    height: 85px !important;
+  }
+
+  .sidebar-ready .container {
+    width: min(calc(100vw - 112px), 650px) !important;
+    margin-left: calc(76px + max(16px, (100vw - 76px - 650px) / 2)) !important;
+    margin-right: 16px !important;
+  }
+
+  .sidebar-ready.sidebar-expanded .container {
+    width: min(calc(100vw - 282px), 650px) !important;
+    margin-left: calc(250px + max(16px, (100vw - 250px - 650px) / 2)) !important;
+  }
+}
+
+@media (max-width: 850px) {
+  .sidebar-ready #appSidebar .sidebar-logo-image {
+    width: 105px !important;
+    height: 85px !important;
+  }
+
+  .sidebar-ready #appSidebar .sidebar-brand,
+  .sidebar-ready #appSidebar .sidebar-text {
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
+}
+
+
+/* CUSTOMER PASSWORD EYE ICON */
+.account-form .password-field input {
+  padding-right: 48px;
+}
+
+.account-form .password-toggle {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #aaa;
+}
+
+.account-form .password-toggle svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.account-form .password-toggle:hover {
+  color: #ed1c24;
+  background: transparent;
+}
+/* FINAL PASSWORD EYE BUTTON POSITION FIX */
+.account-form .password-field {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+}
+
+.account-form .password-field input {
+  width: 100% !important;
+  padding-right: 52px !important;
+}
+
+.account-form .password-field .password-toggle {
+  position: absolute !important;
+  top: 50% !important;
+  right: 5px !important;
+  transform: translateY(-50%) !important;
+  z-index: 5 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+  cursor: pointer !important;
+}
+
+.account-form .password-field .password-toggle svg {
+  width: 21px !important;
+  height: 21px !important;
+  pointer-events: none !important;
+}
+/* FATAL MENU CUSTOMER ACCOUNT DESIGN */
+.customer-greeting {
+  margin: 4px 0 18px;
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: .7px;
+  overflow-wrap: anywhere;
+}
+
+#customerRegisterForm button[type="submit"] {
+  color: #fff;
+  background: #d71920;
+  border: 1px solid #ed1c24;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+#customerRegisterForm button[type="submit"]:hover {
+  background: #ed1c24;
+}
+
+#customerLoginForm button[type="submit"] {
+  color: #fff;
+  background: #252525;
+  border: 1px solid #484848;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+#customerLoginForm button[type="submit"]:hover {
+  background: #333;
+}
+
+.account-form .account-switch-note button {
+  color: #ff6268;
+  font-weight: 800;
+}
+
+.account-order-status {
+  display: inline-block;
+  width: fit-content;
+  padding: 6px 10px;
+  margin-top: 9px;
+  border: 1px solid;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+.account-order-status.status-approved,
+.access-key-status.status-approved {
+  color: #75e69e;
+  background: rgba(35, 137, 77, .14);
+  border-color: #23894d;
+}
+
+.account-order-status.status-pending {
+  color: #ffd36b;
+  background: rgba(255, 211, 107, .10);
+  border-color: #705b27;
+}
+
+.account-order-status.status-rejected {
+  color: #ff858a;
+  background: rgba(237, 28, 36, .12);
+  border-color: #8c2228;
+}
+/* FATAL MENU GOOGLE SIGN-IN */
+.google-signin-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 8px 0 16px;
+  border-bottom: 1px solid #292929;
+}
+
+.google-signin-section[hidden] {
+  display: none;
+}
+
+#googleSignInButton {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+}
+
+.google-signin-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  color: #858585;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .8px;
+}
+
+.google-signin-divider::before,
+.google-signin-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #303030;
+}

@@ -902,6 +902,7 @@ function showCustomerResetPassword() {
 }
 function renderCustomerDashboard(data) {
   const customer = data.customer || {};
+  document.getElementById("customerGreeting").textContent = "HELLO, " + (customer.displayName || "CUSTOMER") + "!";
 
   document.getElementById("customerDisplayName").textContent = customer.displayName || "Customer";
   document.getElementById("customerEmail").textContent = customer.email || "";
@@ -937,7 +938,7 @@ function renderCustomerDashboard(data) {
         "access-key-order",
         "ORDER " + (transaction.transactionId || transaction.id)
       );
-      const status = customerElement("span", "access-key-status", "APPROVED");
+      const status = customerElement("span", "access-key-status status-approved", "APPROVED");
       header.append(order, status);
 
       const label = customerElement("p", "access-key-label", "YOUR ACCESS KEY");
@@ -1050,7 +1051,7 @@ function renderCustomerDashboard(data) {
         customerElement("p", "", "Duration: " + (transaction.days || "N/A") + " days"),
         customerElement("p", "", "Amount: " + (transaction.amount ?? "N/A")),
         customerElement("p", "", "Payment: " + (transaction.paymentMethod || "N/A")),
-        customerElement("p", "", "Status: " + (transaction.status || "PENDING")),
+        customerElement("p", "account-order-status status-" + String(transaction.status || "PENDING").toLowerCase(), "Status: " + (transaction.status || "PENDING")),
         customerElement("p", "muted", "Created: " + customerDate(transaction.createdAt))
       );
       return card;
@@ -1091,7 +1092,7 @@ async function loadCustomerDashboard() {
     if (response.status === 401) {
       customerCsrfToken = "";
       customerAuthenticated = false;
-      showCustomerLogin();
+      showCustomerRegister();
       return false;
     }
 
@@ -1103,7 +1104,7 @@ async function loadCustomerDashboard() {
     return true;
   } catch (error) {
     customerAuthenticated = false;
-    showCustomerLogin();
+    showCustomerRegister();
     customerMessage(customerAuthMessage, error.message, true);
     return false;
   }
@@ -1164,6 +1165,39 @@ async function submitCustomerAuth(event, mode) {
   }
 }
 
+document.querySelectorAll(
+  "#customerLoginPassword, #customerRegisterPassword, #customerNewPassword, #customerConfirmPassword"
+).forEach(input => {
+  if (input.parentElement?.classList.contains("password-field")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "password-field";
+  input.parentNode.insertBefore(wrapper, input);
+  wrapper.appendChild(input);
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "password-toggle";
+
+  const eyeOpen = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const eyeClosed = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>';
+
+  const updateIcon = () => {
+    const showing = input.type === "text";
+    toggle.innerHTML = showing ? eyeOpen : eyeClosed;
+    toggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+    toggle.title = showing ? "Hide password" : "Show password";
+  };
+
+  updateIcon();
+
+  toggle.addEventListener("click", () => {
+    input.type = input.type === "password" ? "text" : "password";
+    updateIcon();
+  });
+
+  wrapper.appendChild(toggle);
+});
 customerLoginForm?.addEventListener("submit", event => submitCustomerAuth(event, "login"));
 customerRegisterForm?.addEventListener("submit", event => submitCustomerAuth(event, "register"));
 
@@ -1401,5 +1435,6 @@ async function initializeGoogleSignIn() {
 }
 
 initializeGoogleSignIn();
+
 // Show sidebar immediately on page load
 document.body.classList.add('sidebar-ready');

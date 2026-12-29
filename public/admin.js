@@ -207,6 +207,20 @@ for (let i = 1; i <= 3; i++) {
               REJECT
             </button>
 
+            <div class="access-key-editor">
+              <input
+                class="access-key-input"
+                type="text"
+                maxlength="500"
+                placeholder="ENTER RIO RISE ACCESS KEY"
+                value="${esc(order.accessKey || "")}"
+                aria-label="Customer access key">
+              <button class="action" type="button" data-save-access-key="${esc(order.id)}">
+                SAVE ACCESS KEY
+              </button>
+              ${order.accessKeySentAt ? `<small class="access-key-time">Saved: ${esc(order.accessKeySentAt)}</small>` : ""}
+            </div>
+
             <button class="action" data-delete="${esc(order.id)}">
               DELETE
             </button>
@@ -233,8 +247,33 @@ $("ordersBody").addEventListener("click", async event => {
   const view = event.target.closest("[data-view]");
   const status = event.target.closest("[data-status]");
   const del = event.target.closest("[data-delete]");
+  const saveKey = event.target.closest("[data-save-access-key]");
 
   try {
+    if (saveKey) {
+      const editor = saveKey.closest(".access-key-editor");
+      const input = editor?.querySelector(".access-key-input");
+      const accessKey = input?.value.trim() || "";
+
+      if (!accessKey) {
+        toast("Enter an access key first.");
+        return;
+      }
+
+      await api(`/api/admin/orders/${saveKey.dataset.saveAccessKey}/access-key`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf
+        },
+        body: JSON.stringify({ accessKey })
+      });
+
+      toast("Access key saved successfully.");
+      await loadDashboard();
+      return;
+    }
+
     if (view) {
       const orderId = view.dataset.view;
       const proofUrl = view.dataset.proof;

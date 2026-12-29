@@ -374,16 +374,14 @@
     <p class="muted">Sign in to access your purchases and access keys.</p>
 
     <div id="customerAuthPanel">
-      <div class="account-auth-switch">
-        <button type="button" id="customerShowLogin" class="btn secondary">LOGIN</button>
-        <button type="button" id="customerShowRegister" class="btn secondary">CREATE ACCOUNT</button>
+      <div id="googleSignInSection" class="google-signin-section" hidden>
+        <div id="googleSignInButton"></div>
+        <div class="google-signin-divider">
+          <span>OR CONTINUE WITH EMAIL</span>
+        </div>
       </div>
 
-      <form id="customerLoginForm" class="account-form">
-        <div id="googleSignInSection" class="google-signin-section" hidden>
-          <div id="googleSignInButton"></div>
-          <p class="muted">Sign in securely with your Google account.</p>
-        </div>
+      <form id="customerLoginForm" class="account-form" hidden>
         <h3>CUSTOMER LOGIN</h3>
         <label for="customerLoginEmail">EMAIL ADDRESS</label>
         <input id="customerLoginEmail" type="email" autocomplete="email" maxlength="254" required>
@@ -393,9 +391,10 @@
 
         <button type="button" id="customerShowForgotPassword" class="account-text-button">FORGOT PASSWORD?</button>
         <button type="submit" class="btn">LOGIN</button>
+        <p class="account-switch-note">No account yet? <button type="button" id="customerShowRegister">CREATE ACCOUNT</button></p>
       </form>
 
-      <form id="customerRegisterForm" class="account-form" hidden>
+      <form id="customerRegisterForm" class="account-form">
         <h3>CREATE CUSTOMER ACCOUNT</h3>
         <label for="customerRegisterName">DISPLAY NAME</label>
         <input id="customerRegisterName" type="text" maxlength="80" autocomplete="name">
@@ -408,6 +407,7 @@
 
         <p class="muted">Password must contain at least 8 characters.</p>
         <button type="submit" class="btn">CREATE ACCOUNT</button>
+        <p class="account-switch-note">Already have an account? <button type="button" id="customerShowLogin">LOGIN</button></p>
       </form>
 
       <form id="customerForgotPasswordForm" class="account-form" hidden>
@@ -433,6 +433,7 @@
     </div>
 
     <div id="customerDashboard" hidden>
+      <h2 id="customerGreeting" class="customer-greeting"></h2>
       <div class="account-profile">
         <h3>ACCOUNT PROFILE</h3>
         <p id="customerDisplayName"></p>
