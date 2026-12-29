@@ -10,6 +10,8 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const { OAuth2Client } = require("google-auth-library");
+const googleClient = new OAuth2Client();
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -275,6 +277,178 @@ function csrfCheck(req, res, next) {
   next();
 }
 
+// CUSTOMER ACCOUNT SECURITY HELPERS
+
+const CUSTOMER_SESSION_COOKIE = "fatal_customer_session";
+const CUSTOMER_SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
+
+function requireCustomer(req, res, next) {
+  if (!req.customerId) {
+    return res.status(401).json({ error: "Customer login required." });
+  }
+  next();
+}
+
+function customerCsrfCheck(req, res, next) {
+  const supplied = req.get("X-CSRF-Token");
+  const expected = req.customerCsrfToken;
+
+  if (!supplied || !expected) {
+    return res.status(403).json({
+      error: "Invalid customer security token. Refresh the page."
+    });
+  }
+
+  const a = Buffer.from(String(supplied));
+  const b = Buffer.from(String(expected));
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(403).json({
+      error: "Customer security token mismatch. Refresh the page."
+    });
+  }
+
+  if (isProd) {
+    const origin = req.get("Origin");
+
+    if (origin) {
+      try {
+        if (new URL(origin).origin !== new URL(process.env.APP_ORIGIN).origin) {
+          return res.status(403).json({ error: "Invalid request origin." });
+        }
+      } catch {
+        return res.status(403).json({ error: "Invalid request origin." });
+      }
+    }
+  }
+
+  next();
+}
+
+async function loadCustomerSession(req, res, next) {
+  try {
+    const cookieHeader = req.headers.cookie || "";
+
+    const item = cookieHeader
+      .split(";")
+      .map(value => value.trim())
+      .find(value => value.startsWith(CUSTOMER_SESSION_COOKIE + "="));
+
+    if (!item) return next();
+
+    let rawToken;
+
+    try {
+      rawToken = decodeURIComponent(
+        item.slice(CUSTOMER_SESSION_COOKIE.length + 1)
+      );
+    } catch {
+      return next();
+    }
+
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(rawToken)) {
+      return next();
+    }
+
+    const tokenHash = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+
+    const result = await db.execute({
+      sql: `SELECT customer_id, csrf_token
+            FROM customer_sessions
+            WHERE token_hash = ?
+              AND expires_at > ?`,
+      args: [tokenHash, new Date().toISOString()]
+    });
+
+    if (result.rows.length) {
+      req.customerId = result.rows[0].customer_id;
+      req.customerCsrfToken = result.rows[0].csrf_token;
+      req.customerSessionTokenHash = tokenHash;
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function createCustomerSession(customerId, req, res) {
+  if (req.customerSessionTokenHash) {
+    await db.execute({
+      sql: "DELETE FROM customer_sessions WHERE token_hash = ?",
+      args: [req.customerSessionTokenHash]
+    });
+  }
+
+  const rawToken = crypto.randomBytes(32).toString("base64url");
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(rawToken)
+    .digest("hex");
+
+  const csrfToken = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(
+    Date.now() + CUSTOMER_SESSION_MAX_AGE
+  ).toISOString();
+
+  await db.execute({
+    sql: `INSERT INTO customer_sessions
+          (token_hash, customer_id, csrf_token, expires_at)
+          VALUES (?, ?, ?, ?)`,
+    args: [tokenHash, customerId, csrfToken, expiresAt]
+  });
+
+  res.cookie(CUSTOMER_SESSION_COOKIE, rawToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/",
+    maxAge: CUSTOMER_SESSION_MAX_AGE
+  });
+
+  return csrfToken;
+}
+
+async function clearCustomerSession(req, res) {
+  if (req.customerSessionTokenHash) {
+    await db.execute({
+      sql: "DELETE FROM customer_sessions WHERE token_hash = ?",
+      args: [req.customerSessionTokenHash]
+    });
+  }
+
+  res.clearCookie(CUSTOMER_SESSION_COOKIE, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/"
+  });
+}
+
+function normalizeCustomerEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function validCustomerEmail(email) {
+  return (
+    typeof email === "string" &&
+    email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  );
+}
+
+function publicCustomer(row) {
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.display_name || "",
+    createdAt: row.created_at,
+    lastLoginAt: row.last_login_at || null
+  };
+}
 // SECURITY AND MIDDLEWARE
 app.disable("x-powered-by");
 app.set("trust proxy", isProd ? 1 : false);
@@ -283,15 +457,17 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "blob:"],
-      connectSrc: ["'self'"],
+      scriptSrc: ["'self'", "https://accounts.google.com/gsi/client"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
+      imgSrc: ["'self'", "data:", "blob:", "https://*.googleusercontent.com"],
+      connectSrc: ["'self'", "https://accounts.google.com/gsi/"],
+      frameSrc: ["https://accounts.google.com/gsi/"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       frameAncestors: ["'none'"]
     }
   },
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
   crossOriginResourcePolicy: { policy: "same-site" }
 }));
 
@@ -311,6 +487,23 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 8
   }
 }));
+
+
+app.use(loadCustomerSession);
+
+const customerLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false
+});
+
+const customerPasswordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-7",
+  legacyHeaders: false
+});
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -355,29 +548,6 @@ const proofUpload = multer({
     callback(null, true);
   }
 });
-
-// FATAL MENU ASSET UPLOADS (SUPABASE)
-const fatalAssetsUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 50 * 1024 * 1024,
-    files: 3
-  },
-  fileFilter: (_req, file, callback) => {
-    if (/^apkFile[123]$/.test(file.fieldname)) {
-      if (!/\.apk$/i.test(file.originalname)) {
-        return callback(new Error("Only APK files are allowed."));
-      }
-      return callback(null, true);
-    }
-
-    callback(new Error("Unexpected upload field."));
-  }
-}).fields([
-  { name: "apkFile1", maxCount: 1 },
-  { name: "apkFile2", maxCount: 1 },
-  { name: "apkFile3", maxCount: 1 }
-]);
 const tutorialUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 9 },
@@ -419,25 +589,22 @@ app.get("/api/public", asyncRoute(async (_req, res) => {
     gcashNumber: settings.gcashNumber || "",
     fatalPrices: FATAL_PRICES,
     usdtWallet: settings.usdtWallet || "",
-    usdtRate: Number(settings.usdtRate) || 58,
     contactUrl: settings.contactUrl || "",
     telegramUrl: settings.telegramUrl || "",
     tiktokUrl: settings.tiktokUrl || "",
-    tutorialTikTokUrl: settings.tutorialTikTokUrl || "",
-    apkTitle: settings.apkTitle || "",
-    apkUrl: settings.apkUrl || "",
-    apk1Title: settings.apk1Title || settings.apkTitle || "FATAL MENU APK",
-    apk1Url: settings.apk1Url || settings.apkUrl || "",
-    apk2Title: settings.apk2Title || "",
-    apk2Url: settings.apk2Url || "",
-    apk3Title: settings.apk3Title || "",
-    apk3Url: settings.apk3Url || "",
-    resource1Title: settings.resource1Title || "",
-    resource1Url: settings.resource1Url || "",
-    resource2Title: settings.resource2Title || "",
-    resource2Url: settings.resource2Url || "",
-    resource3Title: settings.resource3Title || "",
-    resource3Url: settings.resource3Url || "",
+      tutorialTikTokUrl: settings.tutorialTikTokUrl || "",
+      resource1Title: settings.resource1Title || "",
+      resource1Url: settings.resource1Url || "",
+      resource2Title: settings.resource2Title || "",
+      resource2Url: settings.resource2Url || "",
+      resource3Title: settings.resource3Title || "",
+      resource3Url: settings.resource3Url || "",
+      apk1Title: settings.apk1Title || settings.apkTitle || "FATAL MENU APK",
+      apk1Url: settings.apk1Url || settings.apkUrl || "",
+      apk2Title: settings.apk2Title || "",
+      apk2Url: settings.apk2Url || "",
+      apk3Title: settings.apk3Title || "",
+      apk3Url: settings.apk3Url || "",
     qrUrl: qrExists
       ? `/api/qr?v=${encodeURIComponent(settings.qrFilename)}`
       : null
@@ -448,11 +615,574 @@ app.get("/api/csrf", (req, res) => {
   res.json({ token: csrfToken(req) });
 });
 
+
+app.post("/api/customer/forgot-password", customerPasswordResetLimiter, csrfCheck, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const email = normalizeCustomerEmail(req.body.email);
+
+  if (!validCustomerEmail(email)) {
+    return res.status(400).json({ error: "Enter a valid email address." });
+  }
+
+  const apiKey = String(process.env.RESEND_API_KEY || "").trim();
+  const sender = String(process.env.RESET_EMAIL_FROM || "").trim();
+  const appOrigin = String(process.env.APP_ORIGIN || "").trim();
+
+  if (!apiKey || !sender || !appOrigin) {
+    return res.status(503).json({
+      error: "Password reset email service is not configured yet."
+    });
+  }
+
+  let originUrl;
+
+  try {
+    originUrl = new URL(appOrigin);
+
+    if (
+      originUrl.username ||
+      originUrl.password ||
+      (isProd && originUrl.protocol !== "https:")
+    ) {
+      throw new Error("Invalid reset origin.");
+    }
+  } catch {
+    return res.status(503).json({
+      error: "Password reset email service is not configured correctly."
+    });
+  }
+
+  const result = await db.execute({
+    sql: "SELECT id, password_hash FROM customers WHERE email = ?",
+    args: [email]
+  });
+
+  const customer = result.rows[0];
+
+  // Same response for unknown emails and Google-only accounts.
+  if (!customer || !customer.password_hash) {
+    return res.json({
+      success: true,
+      message: "If an eligible account exists, a password reset link will be sent."
+    });
+  }
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+  const resetId = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+  await db.execute({
+    sql: `DELETE FROM customer_password_resets
+          WHERE customer_id = ? AND used_at IS NULL`,
+    args: [customer.id]
+  });
+
+  await db.execute({
+    sql: `INSERT INTO customer_password_resets
+          (id, customer_id, token_hash, expires_at)
+          VALUES (?, ?, ?, ?)`,
+    args: [resetId, customer.id, tokenHash, expiresAt]
+  });
+
+  const resetUrl = new URL("/", originUrl.origin);
+  resetUrl.searchParams.set("resetToken", rawToken);
+
+  let emailResponse;
+
+  try {
+    emailResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: sender,
+        to: [email],
+        subject: "FATAL MENU - Password Reset",
+        text: `You requested a password reset for your FATAL MENU account.
+
+Open this link to create a new password:
+${resetUrl.toString()}
+
+This link expires in 30 minutes and can only be used once.
+If you did not request this, ignore this email.`,
+        html: `<div style="font-family:Arial,sans-serif;background:#090909;color:#fff;padding:28px">
+          <h2 style="color:#ed1c24">FATAL MENU</h2>
+          <h3>Password Reset</h3>
+          <p>You requested a password reset for your account.</p>
+          <p><a href="${resetUrl.toString()}" style="display:inline-block;background:#ed1c24;color:#fff;padding:13px 20px;text-decoration:none;font-weight:bold">CREATE NEW PASSWORD</a></p>
+          <p>This link expires in 30 minutes and can only be used once.</p>
+          <p>If you did not request this, ignore this email.</p>
+        </div>`
+      })
+    });
+  } catch (error) {
+    console.error("Password reset email delivery failed.");
+    await db.execute({
+      sql: "DELETE FROM customer_password_resets WHERE id = ?",
+      args: [resetId]
+    });
+
+    return res.status(503).json({
+      error: "Password reset email could not be sent. Please try again later."
+    });
+  }
+
+  if (!emailResponse.ok) {
+    console.error("Resend rejected password reset email. HTTP status:", emailResponse.status);
+
+    await db.execute({
+      sql: "DELETE FROM customer_password_resets WHERE id = ?",
+      args: [resetId]
+    });
+
+    return res.status(503).json({
+      error: "Password reset email could not be sent. Please try again later."
+    });
+  }
+
+  return res.json({
+    success: true,
+    message: "If an eligible account exists, a password reset link will be sent."
+  });
+}));
+
+app.post("/api/customer/reset-password", customerPasswordResetLimiter, csrfCheck, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const token = String(req.body.token || "");
+  const password = String(req.body.password || "");
+
+  if (!/^[a-f0-9]{64}$/.test(token)) {
+    return res.status(400).json({ error: "Invalid or expired reset link." });
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    return res.status(400).json({
+      error: "Password must contain 8 to 128 characters."
+    });
+  }
+
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const now = new Date().toISOString();
+
+  const result = await db.execute({
+    sql: `SELECT r.id, r.customer_id
+          FROM customer_password_resets r
+          INNER JOIN customers c ON c.id = r.customer_id
+          WHERE r.token_hash = ?
+            AND r.used_at IS NULL
+            AND r.expires_at > ?
+            AND c.password_hash IS NOT NULL`,
+    args: [tokenHash, now]
+  });
+
+  const reset = result.rows[0];
+
+  if (!reset) {
+    return res.status(400).json({ error: "Invalid or expired reset link." });
+  }
+
+  // Claim the one-time token before changing the password.
+  const claimed = await db.execute({
+    sql: `UPDATE customer_password_resets
+          SET used_at = ?
+          WHERE id = ? AND used_at IS NULL AND expires_at > ?`,
+    args: [now, reset.id, now]
+  });
+
+  if (!claimed.rowsAffected) {
+    return res.status(400).json({ error: "Invalid or expired reset link." });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  await db.execute({
+    sql: "UPDATE customers SET password_hash = ? WHERE id = ?",
+    args: [passwordHash, reset.customer_id]
+  });
+
+  // Sign out every active session for this customer.
+  await db.execute({
+    sql: "DELETE FROM customer_sessions WHERE customer_id = ?",
+    args: [reset.customer_id]
+  });
+
+  await db.execute({
+    sql: `UPDATE customer_password_resets
+          SET used_at = ?
+          WHERE customer_id = ? AND used_at IS NULL`,
+    args: [now, reset.customer_id]
+  });
+
+  return res.json({
+    success: true,
+    message: "Password updated. Please log in using your new password."
+  });
+}));
+
+// CUSTOMER EMAIL/PASSWORD AUTHENTICATION
+
+app.post("/api/customer/register", customerLoginLimiter, csrfCheck, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const email = normalizeCustomerEmail(req.body.email);
+  const password = String(req.body.password || "");
+  const displayName = String(req.body.displayName || "").trim().slice(0, 80);
+
+  if (!validCustomerEmail(email)) {
+    return res.status(400).json({ error: "Enter a valid email address." });
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    return res.status(400).json({
+      error: "Password must contain 8 to 128 characters."
+    });
+  }
+
+  const existing = await db.execute({
+    sql: "SELECT id FROM customers WHERE email = ?",
+    args: [email]
+  });
+
+  if (existing.rows.length) {
+    return res.status(409).json({
+      error: "An account with this email already exists. Use its original login method."
+    });
+  }
+
+  const customerId = crypto.randomUUID();
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  await db.execute({
+    sql: `INSERT INTO customers
+          (id, email, display_name, password_hash)
+          VALUES (?, ?, ?, ?)`,
+    args: [
+      customerId,
+      email,
+      displayName || email.split("@")[0],
+      passwordHash
+    ]
+  });
+
+  await db.execute({
+    sql: `UPDATE customers
+          SET last_login_at = CURRENT_TIMESTAMP
+          WHERE id = ?`,
+    args: [customerId]
+  });
+
+  await db.execute({
+    sql: `INSERT INTO customer_login_history
+          (id, customer_id, login_method)
+          VALUES (?, ?, ?)`,
+    args: [crypto.randomUUID(), customerId, "EMAIL_PASSWORD"]
+  });
+
+  const customerResult = await db.execute({
+    sql: `SELECT id, email, display_name, created_at, last_login_at
+          FROM customers WHERE id = ?`,
+    args: [customerId]
+  });
+
+  const sessionCsrfToken = await createCustomerSession(customerId, req, res);
+
+  return res.status(201).json({
+    customer: publicCustomer(customerResult.rows[0]),
+    csrfToken: sessionCsrfToken
+  });
+}));
+
+app.post("/api/customer/login", customerLoginLimiter, csrfCheck, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const email = normalizeCustomerEmail(req.body.email);
+  const password = String(req.body.password || "");
+
+  if (!validCustomerEmail(email) || !password || password.length > 128) {
+    return res.status(401).json({ error: "Invalid email or password." });
+  }
+
+  const result = await db.execute({
+    sql: `SELECT id, email, display_name, password_hash
+          FROM customers WHERE email = ?`,
+    args: [email]
+  });
+
+  const customer = result.rows[0];
+
+  if (!customer || !customer.password_hash) {
+    return res.status(401).json({
+      error: "Invalid email or password. Use the login method originally connected to this account."
+    });
+  }
+
+  const passwordMatches = await bcrypt.compare(password, customer.password_hash);
+
+  if (!passwordMatches) {
+    return res.status(401).json({ error: "Invalid email or password." });
+  }
+
+  await db.execute({
+    sql: `UPDATE customers
+          SET last_login_at = CURRENT_TIMESTAMP
+          WHERE id = ?`,
+    args: [customer.id]
+  });
+
+  await db.execute({
+    sql: `INSERT INTO customer_login_history
+          (id, customer_id, login_method)
+          VALUES (?, ?, ?)`,
+    args: [crypto.randomUUID(), customer.id, "EMAIL_PASSWORD"]
+  });
+
+  const customerResult = await db.execute({
+    sql: `SELECT id, email, display_name, created_at, last_login_at
+          FROM customers WHERE id = ?`,
+    args: [customer.id]
+  });
+
+  const sessionCsrfToken = await createCustomerSession(customer.id, req, res);
+
+  return res.json({
+    customer: publicCustomer(customerResult.rows[0]),
+    csrfToken: sessionCsrfToken
+  });
+}));
+
+
+// PUBLIC GOOGLE SIGN-IN CONFIGURATION
+app.get("/api/customer/google-config", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  res.json({
+    clientId: String(process.env.GOOGLE_CLIENT_ID || "").trim()
+  });
+});
+// CUSTOMER GOOGLE LOGIN
+app.post("/api/customer/google", customerLoginLimiter, csrfCheck, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const googleClientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+
+  if (!googleClientId) {
+    return res.status(503).json({
+      error: "Google login is not configured yet."
+    });
+  }
+
+  const idToken = String(req.body.idToken || "");
+
+  if (!idToken || idToken.length > 10000) {
+    return res.status(400).json({ error: "Invalid Google sign-in token." });
+  }
+
+  let payload;
+
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: googleClientId
+    });
+
+    payload = ticket.getPayload();
+  } catch {
+    return res.status(401).json({
+      error: "Google sign-in verification failed. Please try again."
+    });
+  }
+
+  if (
+    !payload ||
+    !payload.sub ||
+    !payload.email ||
+    payload.email_verified !== true
+  ) {
+    return res.status(401).json({
+      error: "Google account must have a verified email address."
+    });
+  }
+
+  const email = normalizeCustomerEmail(payload.email);
+
+  if (!validCustomerEmail(email)) {
+    return res.status(400).json({ error: "Invalid Google email address." });
+  }
+
+  let customerResult = await db.execute({
+    sql: `SELECT id, email, display_name, password_hash, google_subject
+          FROM customers
+          WHERE google_subject = ?
+          LIMIT 1`,
+    args: [payload.sub]
+  });
+
+  let customer = customerResult.rows[0];
+
+  if (!customer) {
+    const emailResult = await db.execute({
+      sql: "SELECT id FROM customers WHERE email = ? LIMIT 1",
+      args: [email]
+    });
+
+    if (emailResult.rows.length) {
+      return res.status(409).json({
+        error: "An account already uses this email. Please sign in using its original login method."
+      });
+    }
+
+    const customerId = crypto.randomUUID();
+    const displayName = String(payload.name || email)
+      .trim()
+      .slice(0, 80);
+
+    await db.execute({
+      sql: `INSERT INTO customers
+            (id, email, display_name, google_subject)
+            VALUES (?, ?, ?, ?)`,
+      args: [customerId, email, displayName, payload.sub]
+    });
+
+    customerResult = await db.execute({
+      sql: `SELECT id, email, display_name, password_hash, google_subject
+            FROM customers WHERE id = ?`,
+      args: [customerId]
+    });
+
+    customer = customerResult.rows[0];
+  }
+
+  await db.execute({
+    sql: `UPDATE customers
+          SET last_login_at = CURRENT_TIMESTAMP
+          WHERE id = ?`,
+    args: [customer.id]
+  });
+
+  await db.execute({
+    sql: `INSERT INTO customer_login_history
+          (id, customer_id, login_method)
+          VALUES (?, ?, ?)`,
+    args: [crypto.randomUUID(), customer.id, "GOOGLE"]
+  });
+
+  const profileResult = await db.execute({
+    sql: `SELECT id, email, display_name, created_at, last_login_at
+          FROM customers WHERE id = ?`,
+    args: [customer.id]
+  });
+
+  const sessionCsrfToken = await createCustomerSession(
+    customer.id,
+    req,
+    res
+  );
+
+  return res.json({
+    customer: publicCustomer(profileResult.rows[0]),
+    csrfToken: sessionCsrfToken
+  });
+}));
+app.get("/api/customer/me", requireCustomer, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const result = await db.execute({
+    sql: `SELECT id, email, display_name, created_at, last_login_at
+          FROM customers WHERE id = ?`,
+    args: [req.customerId]
+  });
+
+  if (!result.rows.length) {
+    return res.status(401).json({ error: "Customer account not found." });
+  }
+
+  return res.json({
+    customer: publicCustomer(result.rows[0]),
+    csrfToken: req.customerCsrfToken
+  });
+}));
+
+app.get("/api/customer/dashboard", requireCustomer, asyncRoute(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const customerResult = await db.execute({
+    sql: `SELECT id, email, display_name, created_at, last_login_at
+          FROM customers WHERE id = ?`,
+    args: [req.customerId]
+  });
+
+  if (!customerResult.rows.length) {
+    return res.status(401).json({ error: "Customer account not found." });
+  }
+
+  const loginResult = await db.execute({
+    sql: `SELECT login_method, logged_in_at
+          FROM customer_login_history
+          WHERE customer_id = ?
+          ORDER BY datetime(logged_in_at) DESC
+          LIMIT 20`,
+    args: [req.customerId]
+  });
+
+  const orderResult = await db.execute({
+    sql: `SELECT id, transaction_id, username, devices, days,
+                 amount_cents, payment_method, reference_number,
+                 status, created_at, reviewed_at, paid_at,
+                 access_key, access_key_sent_at
+          FROM orders
+          WHERE user_id = ?
+          ORDER BY datetime(created_at) DESC`,
+    args: [req.customerId]
+  });
+
+  const transactions = orderResult.rows.map(row => {
+    const approved = row.status === "APPROVED";
+
+    return {
+      id: row.id,
+      transactionId: row.transaction_id || "",
+      username: row.username,
+      devices: Number(row.devices || 1),
+      days: Number(row.days),
+      amount: (Number(row.amount_cents) / 100).toFixed(2),
+      paymentMethod: row.payment_method || "GCash",
+      referenceNumber: row.reference_number || "",
+      status: row.status,
+      createdAt: toIso(row.created_at),
+      reviewedAt: toIso(row.reviewed_at),
+      paidAt: toIso(row.paid_at),
+      accessKey: approved ? (row.access_key || "") : "",
+      accessKeySentAt: approved && row.access_key
+        ? toIso(row.access_key_sent_at)
+        : null
+    };
+  });
+
+  return res.json({
+    customer: publicCustomer(customerResult.rows[0]),
+    loginHistory: loginResult.rows.map(row => ({
+      method: row.login_method,
+      loggedInAt: toIso(row.logged_in_at)
+    })),
+    transactions,
+    csrfToken: req.customerCsrfToken
+  });
+}));
+app.post("/api/customer/logout", requireCustomer, customerCsrfCheck, asyncRoute(async (req, res) => {
+  await clearCustomerSession(req, res);
+  return res.json({ success: true });
+}));
 // CUSTOMER ORDER SUBMISSION
 app.post(
   "/api/orders",
   orderLimiter,
-  csrfCheck,
+  requireCustomer,
+  customerCsrfCheck,
   proofUpload.single("proof"),
   asyncRoute(async (req, res) => {
     try {
@@ -508,11 +1238,12 @@ app.post(
         await tx.execute({
           sql: `INSERT INTO orders(
             id,username,devices,days,amount_cents,
-            reference_number,proof_filename,proof_data,proof_mime,transaction_id,payment_method,menu_type
-          ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+            reference_number,proof_filename,proof_data,proof_mime,transaction_id,payment_method,menu_type,user_id
+          ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           args: [
             id, username, devices, days, amountCents,
-            reference, proofFilename, req.file.buffer, req.file.mimetype, transactionId, paymentMethod, menuType
+            reference, proofFilename, req.file.buffer, req.file.mimetype, transactionId, paymentMethod, menuType,
+            req.customerId || null
           ]
         });
 
@@ -691,14 +1422,95 @@ app.get("/api/admin/orders", requireAdmin, asyncRoute(async (_req, res) => {
     SELECT
       id, transaction_id, menu_type, payment_method, username,
       devices, days, amount_cents, reference_number,
-      proof_filename, status, created_at, reviewed_at, paid_at
+      proof_filename, status, created_at, reviewed_at, paid_at,
+      access_key, access_key_sent_at
     FROM orders
     ORDER BY datetime(created_at) DESC
   `);
 
-  res.json(result.rows.map(publicOrder));
+  res.json(result.rows.map(row => ({
+    ...publicOrder(row),
+    accessKey: row.access_key || "",
+    accessKeySentAt: row.access_key_sent_at || null
+  })));
 }));
 
+// ADMIN SAVE ACCESS KEY
+app.post(
+  "/api/admin/orders/:id/access-key",
+  requireAdmin,
+  csrfCheck,
+  asyncRoute(async (req, res) => {
+    const accessKey = String(req.body.accessKey || "").trim();
+
+    if (!accessKey || accessKey.length > 500) {
+      return res.status(400).json({
+        error: "Enter a valid access key (maximum 500 characters)."
+      });
+    }
+
+    const tx = await db.transaction("write");
+
+    try {
+      const current = await tx.execute({
+        sql: "SELECT id, status, access_key FROM orders WHERE id=?",
+        args: [req.params.id]
+      });
+
+      const order = current.rows[0];
+
+      if (!order) {
+        await tx.rollback();
+        return res.status(404).json({ error: "Order not found." });
+      }
+
+      if (order.status === "REJECTED") {
+        await tx.rollback();
+        return res.status(409).json({
+          error: "Cannot assign an access key to a rejected order."
+        });
+      }
+
+      const eventName = order.access_key
+        ? "ACCESS_KEY_UPDATED"
+        : "ACCESS_KEY_ADDED";
+
+      await tx.execute({
+        sql: `UPDATE orders
+              SET access_key=?, access_key_sent_at=CURRENT_TIMESTAMP
+              WHERE id=?`,
+        args: [accessKey, req.params.id]
+      });
+
+      await tx.execute({
+        sql: `INSERT INTO order_events(order_id,event,details)
+              VALUES(?,?,?)`,
+        args: [
+          req.params.id,
+          eventName,
+          "Admin manually recorded an access key."
+        ]
+      });
+
+      const updated = await tx.execute({
+        sql: "SELECT access_key, access_key_sent_at FROM orders WHERE id=?",
+        args: [req.params.id]
+      });
+
+      await tx.commit();
+
+      res.json({
+        message: "Access key saved successfully.",
+        accessKey: updated.rows[0].access_key,
+        accessKeySentAt: updated.rows[0].access_key_sent_at
+      });
+    } catch (error) {
+      await tx.rollback().catch(() => {});
+      console.error("Access key save error:", error);
+      res.status(500).json({ error: "Could not save access key." });
+    }
+  })
+);
 // ADMIN DELETE ORDER
 app.delete("/api/admin/orders/:id", requireAdmin, csrfCheck, asyncRoute(async (req, res) => {
   const tx = await db.transaction("write");
@@ -859,6 +1671,13 @@ app.post(
         });
       }
 
+      if (status === "APPROVED" && !String(order.access_key || "").trim()) {
+        await tx.rollback();
+        return res.status(409).json({
+          error: "Access key is required before approving this order."
+        });
+      }
+
       if (status === "APPROVED") {
         await tx.execute({
           sql: `UPDATE orders
@@ -978,131 +1797,6 @@ app.post(
     }
   })
 );
-// FATAL MENU VIDEO AND THREE APK UPLOADS
-app.post(
-  "/api/admin/fatal-assets",
-  requireAdmin,
-  csrfCheck,
-  fatalAssetsUpload,
-  asyncRoute(async (req, res) => {
-    try {
-      const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const bucket = process.env.SUPABASE_BUCKET || "fatal-files";
-
-      if (!supabaseUrl || !supabaseKey) {
-        return res.status(503).json({
-          error: "Supabase storage is not configured on the server."
-        });
-      }
-
-      const files = req.files || {};
-      const video = files.tutorialVideo?.[0];
-      const apkFiles = [1, 2, 3].map(i =>
-        files["apkFile" + i]?.[0] || null
-      );
-      const body = req.body || {};
-
-      if (video && video.size > 50 * 1024 * 1024) {
-        return res.status(400).json({
-          error: "Tutorial video must be 50 MB or smaller."
-        });
-      }
-
-      for (let i = 0; i < 3; i++) {
-        if (apkFiles[i] && apkFiles[i].size > 30 * 1024 * 1024) {
-          return res.status(400).json({
-            error: "APK " + (i + 1) + " exceeds the 30 MB limit."
-          });
-        }
-      }
-
-      const hasTitles = [1, 2, 3].some(i =>
-        Object.prototype.hasOwnProperty.call(body, "apk" + i + "Title")
-      );
-
-      const tutorialTikTokUrl = String(body.tutorialTikTokUrl || "").trim().slice(0, 500);
-      const validTikTok = /^https:\/\/(?:(?:www|m)\.)?tiktok\.com\/|^https:\/\/(?:vm|vt)\.tiktok\.com\//i.test(tutorialTikTokUrl);
-      if (tutorialTikTokUrl && !validTikTok) {
-        return res.status(400).json({ error: "Enter a valid TikTok post URL." });
-      }
-
-      if (!apkFiles.some(Boolean) && !hasTitles && body.tutorialTikTokUrl === undefined) {
-        return res.status(400).json({
-          error: "Select a video, an APK file, or enter an APK title."
-        });
-      }
-
-      async function uploadAsset(file, folder, extension) {
-        const objectPath =
-          `fatal-menu/${folder}/${crypto.randomUUID()}${extension}`;
-        const encodedPath =
-          objectPath.split("/").map(encodeURIComponent).join("/");
-        const uploadUrl =
-          `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
-
-        const response = await fetch(uploadUrl, {
-          method: "POST",
-          headers: {
-            apikey: supabaseKey,
-            Authorization: `Bearer ${supabaseKey}`,
-            "Content-Type": file.mimetype,
-            "x-upsert": "true"
-          },
-          body: file.buffer
-        });
-
-        if (!response.ok) {
-          const detail = await response.text();
-          console.error("Supabase asset upload failed:", response.status, detail.slice(0, 500));
-          throw new Error(`Supabase upload failed (${response.status}).`);
-        }
-
-        return `${supabaseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
-      }
-
-      const updates = {};
-      updates.tutorialTikTokUrl = tutorialTikTokUrl;
-
-for (let i = 1; i <= 3; i++) {
-        const file = apkFiles[i - 1];
-
-        if (file) {
-          updates["apk" + i + "Url"] =
-            await uploadAsset(file, "apk-" + i, ".apk");
-        }
-
-        const titleKey = "apk" + i + "Title";
-
-        if (Object.prototype.hasOwnProperty.call(body, titleKey)) {
-          updates[titleKey] = String(body[titleKey] || "").trim().slice(0, 80);
-        }
-      }
-
-      for (const [key, value] of Object.entries(updates)) {
-        await db.execute({
-          sql: `INSERT INTO settings(key,value)
-                VALUES(?,?)
-                ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
-          args: [key, value]
-        });
-      }
-
-      res.json({
-        message: "FATAL MENU assets saved successfully.",
-        tutorialTikTokUrl: updates.tutorialTikTokUrl || null,
-        apk1Url: updates.apk1Url || null,
-        apk2Url: updates.apk2Url || null,
-        apk3Url: updates.apk3Url || null
-      });
-    } catch (error) {
-      console.error("FATAL asset upload error:", error.message);
-      res.status(500).json({
-        error: error.message || "Could not upload FATAL MENU assets."
-      });
-    }
-  })
-);
 // ADMIN SETTINGS
 app.get("/api/admin/settings", requireAdmin, asyncRoute(async (_req, res) => {
   const settings = await getSettings();
@@ -1115,25 +1809,22 @@ app.get("/api/admin/settings", requireAdmin, asyncRoute(async (_req, res) => {
     gcashName: settings.gcashName || "",
     gcashNumber: settings.gcashNumber || "",
     usdtWallet: settings.usdtWallet || '',
-    usdtRate: Number(settings.usdtRate) || 58,
     contactUrl: settings.contactUrl || "",
     telegramUrl: settings.telegramUrl || "",
     tiktokUrl: settings.tiktokUrl || "",
-    tutorialTikTokUrl: settings.tutorialTikTokUrl || "",
-    apkTitle: settings.apkTitle || "",
-    apkUrl: settings.apkUrl || "",
-    apk1Title: settings.apk1Title || settings.apkTitle || "FATAL MENU APK",
-    apk1Url: settings.apk1Url || settings.apkUrl || "",
-    apk2Title: settings.apk2Title || "",
-    apk2Url: settings.apk2Url || "",
-    apk3Title: settings.apk3Title || "",
-    apk3Url: settings.apk3Url || "",
-    resource1Title: settings.resource1Title || "",
-    resource1Url: settings.resource1Url || "",
-    resource2Title: settings.resource2Title || "",
-    resource2Url: settings.resource2Url || "",
-    resource3Title: settings.resource3Title || "",
-    resource3Url: settings.resource3Url || "",
+      tutorialTikTokUrl: settings.tutorialTikTokUrl || "",
+      resource1Title: settings.resource1Title || "",
+      resource1Url: settings.resource1Url || "",
+      resource2Title: settings.resource2Title || "",
+      resource2Url: settings.resource2Url || "",
+      resource3Title: settings.resource3Title || "",
+      resource3Url: settings.resource3Url || "",
+      apk1Title: settings.apk1Title || settings.apkTitle || "FATAL MENU APK",
+      apk1Url: settings.apk1Url || settings.apkUrl || "",
+      apk2Title: settings.apk2Title || "",
+      apk2Url: settings.apk2Url || "",
+      apk3Title: settings.apk3Title || "",
+      apk3Url: settings.apk3Url || "",
     hasQr: !!settings.qrFilename
   });
 }));
@@ -1156,17 +1847,9 @@ app.post(
       if (body.usdtWallet !== undefined) {
         updates.usdtWallet = String(body.usdtWallet).trim().slice(0, 200);
       }
-
-      if (body.usdtRate !== undefined) {
-        const rate = Number(body.usdtRate);
-        if (!Number.isFinite(rate) || rate < 1 || rate > 1000) {
-          return res.status(400).json({ error: "Invalid USDT conversion rate." });
-        }
-        updates.usdtRate = String(Number(rate.toFixed(4)));
-      }
-      for (const key of ["gcashName", "gcashNumber"]) {
+      for (const key of ["gcashName", "gcashNumber", "resource1Title", "resource2Title", "resource3Title", "apk1Title", "apk2Title", "apk3Title"]) {
         if (body[key] !== undefined) {
-          const maxLength = key === "gcashName" ? 100 : 30;
+          const maxLength = key === "gcashName" ? 100 : (key.startsWith("resource") || key.startsWith("apk")) ? 80 : 30;
           updates[key] = String(body[key]).trim().slice(0, maxLength);
         }
       }
@@ -1181,12 +1864,7 @@ app.post(
         }
       }
 
-      for (const key of ["resource1Title", "resource2Title", "resource3Title", "apk1Title", "apk2Title", "apk3Title"]) {
-        if (body[key] !== undefined) {
-          updates[key] = String(body[key]).trim().slice(0, 80);
-        }
-      }
-      for (const key of ["contactUrl", "telegramUrl", "tiktokUrl", "resource1Url", "resource2Url", "resource3Url"]) {
+      for (const key of ["contactUrl", "telegramUrl", "tiktokUrl", "tutorialTikTokUrl", "resource1Url", "resource2Url", "resource3Url", "apk1Url", "apk2Url", "apk3Url"]) {
         if (body[key] !== undefined) {
           const value = String(body[key]).trim().slice(0, 500);
           if (value && !/^https:\/\/[^\s]+$/i.test(value)) {
@@ -1293,6 +1971,10 @@ app.post(
 );
 
 // FRONTEND
+app.get("/admin.js", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "admin.js"));
+});
+
 if (fs.existsSync(PUBLIC_DIR)) {
   app.use(express.static(PUBLIC_DIR, {
     index: "index.html",
@@ -1302,10 +1984,6 @@ if (fs.existsSync(PUBLIC_DIR)) {
 
 app.get(["/admin", "/admin.html"], (_req, res) => {
   res.sendFile(path.join(ROOT, "admin.html"));
-});
-
-app.get("/admin.js", (_req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, "admin.js"));
 });
 
 // HEALTH CHECK
@@ -1363,6 +2041,100 @@ async function startServer() {
       await db.execute("ALTER TABLE orders ADD COLUMN proof_mime TEXT");
       console.log("Added proof_mime column.");
     }
+
+    // ACCESS KEY STORAGE
+    const latestOrderColumns = await db.execute("PRAGMA table_info(orders)");
+    const existingOrderColumns = latestOrderColumns.rows.map(column => column.name);
+
+    if (!existingOrderColumns.includes("access_key")) {
+      await db.execute("ALTER TABLE orders ADD COLUMN access_key TEXT");
+      console.log("Added access_key column.");
+    }
+
+    if (!existingOrderColumns.includes("access_key_sent_at")) {
+      await db.execute("ALTER TABLE orders ADD COLUMN access_key_sent_at TEXT");
+      console.log("Added access_key_sent_at column.");
+    }
+    // CUSTOMER ACCOUNT DATABASE
+    const customerOrderColumns = await db.execute("PRAGMA table_info(orders)");
+
+    if (!customerOrderColumns.rows.some(column => column.name === "user_id")) {
+      await db.execute("ALTER TABLE orders ADD COLUMN user_id TEXT");
+      console.log("Added orders.user_id column.");
+    }
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS customers (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        display_name TEXT NOT NULL DEFAULT '',
+        password_hash TEXT,
+        google_subject TEXT UNIQUE,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_login_at TEXT
+      )
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS customer_login_history (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        login_method TEXT NOT NULL
+          CHECK(login_method IN ('EMAIL_PASSWORD','GOOGLE')),
+        logged_in_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE CASCADE
+      )
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS customer_sessions (
+        token_hash TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        csrf_token TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at TEXT NOT NULL,
+        last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE CASCADE
+      )
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS customer_password_resets (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at TEXT NOT NULL,
+        used_at TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE CASCADE
+      )
+    `);
+
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS idx_customer_password_resets_customer
+      ON customer_password_resets(customer_id)
+    `);
+
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS idx_customer_sessions_customer
+      ON customer_sessions(customer_id)
+    `);
+
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS idx_customer_sessions_expiry
+      ON customer_sessions(expires_at)
+    `);
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS idx_orders_user_id
+      ON orders(user_id)
+    `);
+
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS idx_customer_login_history
+      ON customer_login_history(customer_id, logged_in_at)
+    `);
+
+    console.log("Customer account database ready.");
 
     await db.execute(`
       CREATE TABLE IF NOT EXISTS qr_images (

@@ -6,9 +6,23 @@ const priceDisplay = document.getElementById("price");
 const welcomePage = document.getElementById("welcomePage");
 const languagePage = document.getElementById("languagePage");
 const homePage = document.getElementById("homePage");
+const tutorialsPage = document.getElementById("tutorialsPage");
 const packagePage = document.getElementById("packagePage");
 const paymentPage = document.getElementById("paymentPage");
 const confirmationPage = document.getElementById("confirmationPage");
+const accountPage = document.getElementById("accountPage");
+const customerAuthPanel = document.getElementById("customerAuthPanel");
+const customerDashboard = document.getElementById("customerDashboard");
+const customerLoginForm = document.getElementById("customerLoginForm");
+const customerRegisterForm = document.getElementById("customerRegisterForm");
+const customerAuthMessage = document.getElementById("customerAuthMessage");
+const customerDashboardMessage = document.getElementById("customerDashboardMessage");
+const customerLoginHistory = document.getElementById("customerLoginHistory");
+const customerTransactions = document.getElementById("customerTransactions");
+const customerAccessKeys = document.getElementById("customerAccessKeys");
+
+let customerCsrfToken = "";
+let customerAuthenticated = false;
 
 const qrContainer = document.getElementById("qrContainer");
 const paymentSummary = document.getElementById("paymentSummary");
@@ -32,7 +46,6 @@ let currentOrderId = "";
 let menuType = "FATAL";
 let fatalPrices = { 1: 129, 7: 259, 15: 389, 30: 519 };
 let usdtWalletAddress = "";
-let usdtRate = 58;
 
 const translations = {
   en: {
@@ -50,9 +63,9 @@ const translations = {
     continue: "CONTINUAR",
     title: "FATAL MENU",
     description: "Escolha seu plano de assinatura.",
-    username: "Digite seu nome de usuário",
-    duration: "Selecione a duração",
-    payment: "MÉTODO DE PAGAMENTO",
+    username: "Digite seu nome de usuÃƒÂ¡rio",
+    duration: "Selecione a duraÃƒÂ§ÃƒÂ£o",
+    payment: "MÃƒâ€°TODO DE PAGAMENTO",
     submit: "ENVIAR PAGAMENTO"
   },
   id: {
@@ -70,7 +83,7 @@ const translations = {
 let currentLanguage = "en";
 
 function showPage(page) {
-  [welcomePage, languagePage, homePage, packagePage, paymentPage, confirmationPage]
+  [welcomePage, languagePage, homePage, tutorialsPage, packagePage, paymentPage, confirmationPage, accountPage]
     .forEach(item => {
       if (item) item.hidden = item !== page;
     });
@@ -144,9 +157,15 @@ document.getElementById("welcomeContinue").addEventListener("click", () => {
 });
 
 document.querySelectorAll(".language-option").forEach(button => {
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
     applyLanguage(button.dataset.language);
-    showPage(homePage);
+    showPage(accountPage);
+
+    const authenticated = await loadCustomerDashboard();
+
+    if (authenticated) {
+      showPage(homePage);
+    }
   });
 });
 
@@ -192,7 +211,16 @@ function enterSelectedMenu() {
   showPage(packagePage);
 }
 
-startOrder.addEventListener("click", enterSelectedMenu);
+startOrder.addEventListener("click", async () => {
+  if (!customerAuthenticated) {
+    showPage(accountPage);
+    const authenticated = await loadCustomerDashboard();
+
+    if (!authenticated) return;
+  }
+
+  enterSelectedMenu();
+});
 
 document.getElementById("backToMenu").addEventListener("click", () => {
   showPage(homePage);
@@ -229,33 +257,11 @@ async function copyText(value, button) {
   }
 }
 
-function updatePaymentSummary() {
-  const amount = fatalPrices[Number(days.value)];
-
-  if (amount == null) {
-    paymentSummary.textContent = "Package unavailable.";
-    return;
-  }
-
-  const username = form.elements.username.value.trim();
-  const isUsdt = paymentMethod.value === "USDT";
-  const total = isUsdt
-    ? (Number(amount) / usdtRate).toFixed(2) + " USDT"
-    : peso(amount);
-
-  paymentSummary.textContent =
-    "Menu: FATAL MENU" +
-    " | Username: " + username +
-    " | Duration: " + days.value + " Days" +
-    " | Total: " + total +
-    (isUsdt ? " | Rate: " + peso(usdtRate) + " = 1 USDT" : "");
-}
-
 function updatePaymentMethod() {
   const method = paymentMethod.value;
+
   gcashPayment.hidden = method !== "GCash";
   usdtPayment.hidden = method !== "USDT";
-  updatePaymentSummary();
 }
 
 paymentMethod.addEventListener("change", updatePaymentMethod);
@@ -275,7 +281,6 @@ async function loadStore() {
     }
 
     usdtWalletAddress = data.usdtWallet || "";
-    usdtRate = Number(data.usdtRate) || 58;
 
     const gcashNameEl = document.getElementById("gcashName");
     const gcashNumberEl = document.getElementById("gcashNumber");
@@ -313,37 +318,47 @@ async function loadStore() {
 
     if (data.qrUrl) {
       const img = document.createElement("img");
-      img.src = data.qrUrl;
+      img.src = "/gcash-qr.jpg";
       img.alt = "GCash payment QR";
       qrContainer.replaceChildren(img);
     } else {
       qrContainer.textContent = "GCash QR is not yet uploaded by the admin.";
     }
 
-    const tutorialButton = document.getElementById("watchSetupTutorial");
-    const tutorialPanel = document.getElementById("homeTutorialPanel");
     const videoContainer = document.getElementById("tutorialVideoContainer");
     const resourceList = document.getElementById("resourceList");
     const apkContainer = document.getElementById("apkDownloadContainer");
 
     const tutorialTikTokUrl = String(data.tutorialTikTokUrl || "").trim();
     const validHttps = url => /^https:\/\/[^\s]+$/i.test(url);
-    const validTikTok = url => /^https:\/\/(?:(?:www|m)\.)?tiktok\.com\/|^https:\/\/(?:vm|vt)\.tiktok\.com\//i.test(url);
+    const validTikTok = url =>
+      /^https:\/\/(?:(?:www|m)\.)?tiktok\.com\//i.test(url) ||
+      /^https:\/\/(?:vm|vt)\.tiktok\.com\//i.test(url);
 
+    // TIKTOK VIDEO GUIDE
     if (videoContainer) {
       videoContainer.replaceChildren();
 
       if (validTikTok(tutorialTikTokUrl)) {
         const tutorialLink = document.createElement("a");
-        tutorialLink.className = "btn primary tutorial-tiktok-link";
+        tutorialLink.className = "tutorial-tiktok-link";
         tutorialLink.href = tutorialTikTokUrl;
         tutorialLink.target = "_blank";
         tutorialLink.rel = "noopener noreferrer";
-        tutorialLink.textContent = "WATCH TUTORIAL ON TIKTOK";
+
+        const icon = document.createElement("span");
+        icon.className = "tutorial-tiktok-icon";
+        icon.textContent = "Ã¢â„¢Âª";
+
+        const label = document.createElement("span");
+        label.textContent = "WATCH ON TIKTOK";
+
+        tutorialLink.append(icon, label);
         videoContainer.appendChild(tutorialLink);
       }
     }
 
+    // OPTIONAL RESOURCE LINKS
     if (resourceList) {
       resourceList.replaceChildren();
 
@@ -354,23 +369,19 @@ async function loadStore() {
         if (!title || !validHttps(url)) continue;
 
         const link = document.createElement("a");
-        link.className = "btn secondary resource-download";
+        link.className = "resource-download";
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = "DOWNLOAD " + title;
+
         resourceList.appendChild(link);
       }
     }
 
+    // APK DOWNLOAD CARDS
     if (apkContainer) {
       apkContainer.replaceChildren();
-
-      const downloadNotice = document.createElement("p");
-      downloadNotice.className = "apk-download-notice";
-      downloadNotice.textContent = "DOWNLOAD ALL 3 FILES FIRST";
-      downloadNotice.hidden = true;
-      apkContainer.appendChild(downloadNotice);
 
       for (let i = 1; i <= 3; i++) {
         const apkUrl = String(
@@ -382,36 +393,38 @@ async function loadStore() {
           (i === 1 ? data.apkTitle || "FATAL MENU APK" : "FATAL MENU APK " + i)
         ).trim();
 
-        if (validHttps(apkUrl)) {
-          const apkLink = document.createElement("a");
-          apkLink.className = "btn primary apk-download";
-          apkLink.href = apkUrl;
-          apkLink.download = "";
-          apkLink.textContent = "DOWNLOAD " + apkTitle;
-          apkContainer.appendChild(apkLink);
-          downloadNotice.hidden = false;
-        }
+        if (!validHttps(apkUrl)) continue;
+
+        const card = document.createElement("div");
+        card.className = "apk-card";
+
+        const fileIcon = document.createElement("div");
+        fileIcon.className = "apk-file-icon";
+        fileIcon.textContent = "APK";
+
+        const details = document.createElement("div");
+        details.className = "apk-file-details";
+
+        const title = document.createElement("div");
+        title.className = "apk-file-title";
+        title.textContent = apkTitle;
+
+        const status = document.createElement("div");
+        status.className = "apk-file-status";
+        status.textContent = "ANDROID APPLICATION";
+
+        details.append(title, status);
+
+        const download = document.createElement("a");
+        download.className = "apk-download";
+        download.href = apkUrl;
+        download.target = "_blank";
+        download.rel = "noopener noreferrer";
+        download.textContent = "Ã¢â€ â€œ DOWNLOAD APK";
+
+        card.append(fileIcon, details, download);
+        apkContainer.appendChild(card);
       }
-    }
-
-    const hasTutorialContent =
-      validTikTok(tutorialTikTokUrl) ||
-      (resourceList && resourceList.children.length > 0) ||
-      (apkContainer && apkContainer.children.length > 0);
-
-    if (tutorialButton && tutorialPanel) {
-      tutorialButton.hidden = !hasTutorialContent;
-      tutorialPanel.hidden = true;
-      tutorialButton.setAttribute("aria-expanded", "false");
-
-      tutorialButton.onclick = () => {
-        const opening = tutorialPanel.hidden;
-        tutorialPanel.hidden = !opening;
-        tutorialButton.setAttribute("aria-expanded", String(opening));
-        tutorialButton.textContent = opening
-          ? "HIDE SETUP TUTORIAL"
-          : "WATCH SETUP TUTORIAL";
-      };
     }
     const groupLink = document.getElementById("groupLink");
     if (groupLink) {
@@ -443,6 +456,14 @@ document.getElementById("continuePayment").addEventListener("click", () => {
     alert("This package is currently unavailable.");
     return;
   }
+
+  const username = form.elements.username.value.trim();
+
+  paymentSummary.textContent =
+    "Menu: FATAL MENU" +
+    " | Username: " + username +
+    " | Duration: " + days.value + " Days" +
+    " | Total: " + peso(amount);
 
   result.textContent = "";
   paymentMethod.value = "GCash";
@@ -512,7 +533,7 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
 
     let response = await fetch("/api/orders", {
       method: "POST",
-      headers: { "x-csrf-token": csrfToken },
+      headers: { "x-csrf-token": customerCsrfToken },
       body: formData
     });
 
@@ -521,7 +542,7 @@ document.getElementById("submitBtn").addEventListener("click", async () => {
 
       response = await fetch("/api/orders", {
         method: "POST",
-        headers: { "x-csrf-token": csrfToken },
+        headers: { "x-csrf-token": customerCsrfToken },
         body: formData
       });
     }
@@ -681,7 +702,12 @@ document.getElementById("trackBtn").addEventListener("click", () => {
 
 trackingPanel.hidden = true;
 
-if (welcomePage && languagePage) {
+const passwordResetToken = new URLSearchParams(window.location.search).get("resetToken");
+
+if (passwordResetToken) {
+  showPage(accountPage);
+  showCustomerResetPassword();
+} else if (welcomePage && languagePage) {
   showPage(welcomePage);
 } else {
   showPage(homePage);
@@ -690,3 +716,576 @@ if (welcomePage && languagePage) {
 updatePaymentMethod();
 getCsrf().catch(error => console.error(error));
 loadStore();
+
+
+
+
+
+// ===== FATAL MENU SIDEBAR CONTROLS =====
+(() => {
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const sidebarOverlay = document.getElementById("sidebarOverlay");
+  const sidebarItems = document.querySelectorAll("[data-sidebar-page]");
+  const tutorialReturnToHome = { value: false };
+
+  if (!sidebarToggle || !sidebarOverlay) {
+    console.error("Sidebar elements not found.");
+    return;
+  }
+
+  function closeSidebar() {
+    document.body.classList.remove("sidebar-mobile-open");
+  }
+
+  function setActiveSidebar(page) {
+    sidebarItems.forEach(item => {
+      item.classList.toggle(
+        "active",
+        item.dataset.sidebarPage === page
+      );
+    });
+  }
+
+  sidebarToggle.addEventListener("click", () => {
+    if (window.matchMedia("(max-width: 850px)").matches) {
+      document.body.classList.toggle("sidebar-mobile-open");
+    } else {
+      document.body.classList.toggle("sidebar-expanded");
+    }
+  });
+
+  sidebarOverlay.addEventListener("click", closeSidebar);
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSidebar();
+  });
+
+  // Show sidebar after language selection
+  document.querySelectorAll(".language-option").forEach(button => {
+    button.addEventListener("click", () => {
+      document.body.classList.add("sidebar-ready");
+      document.body.classList.remove("sidebar-expanded");
+      setActiveSidebar("home");
+    });
+  });
+
+  sidebarItems.forEach(item => {
+    item.addEventListener("click", async () => {
+      const page = item.dataset.sidebarPage;
+
+      closeSidebar();
+
+      if (page !== "account" && !customerAuthenticated) {
+        showPage(accountPage);
+        const authenticated = await loadCustomerDashboard();
+
+        if (!authenticated) {
+          setActiveSidebar("account");
+          return;
+        }
+      }
+
+      if (page === "home") {
+        binanceTutorial.hidden = true;
+        trackingPanel.hidden = true;
+        showPage(homePage);
+      }
+
+      if (page === "packages") {
+        binanceTutorial.hidden = true;
+        trackingPanel.hidden = true;
+        enterSelectedMenu();
+      }
+
+      if (page === "tutorials") {
+        trackingPanel.hidden = true;
+        binanceTutorial.hidden = true;
+        paymentPage.hidden = true;
+        showPage(tutorialsPage);
+      }
+
+      if (page === "account") {
+        binanceTutorial.hidden = true;
+        trackingPanel.hidden = true;
+        showPage(accountPage);
+        loadCustomerDashboard();
+      }
+
+      if (page === "tracking") {
+        binanceTutorial.hidden = true;
+        showPage(homePage);
+        homePage.hidden = true;
+        trackingPanel.hidden = false;
+        trackId.value = "";
+        trackResult.textContent = "";
+        trackingPanel.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+      }
+
+      setActiveSidebar(page);
+    });
+  });
+
+  if (closeBinanceTutorial) {
+    closeBinanceTutorial.addEventListener("click", () => {
+      if (tutorialReturnToHome.value) {
+        tutorialReturnToHome.value = false;
+        paymentPage.hidden = true;
+        trackingPanel.hidden = true;
+        showPage(homePage);
+      }
+    });
+  }
+
+})();
+
+// CUSTOMER ACCOUNT FUNCTIONS
+function customerMessage(element, message, isError = false) {
+  if (!element) return;
+  element.textContent = message || "";
+  element.classList.toggle("error", isError);
+}
+
+function customerElement(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = value == null ? "" : String(value);
+  return element;
+}
+
+function customerDate(value) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+}
+
+function showCustomerLogin() {
+  customerAuthPanel.hidden = false;
+  customerDashboard.hidden = true;
+  customerLoginForm.hidden = false;
+  customerRegisterForm.hidden = true;
+  document.getElementById("customerForgotPasswordForm").hidden = true;
+  document.getElementById("customerResetPasswordForm").hidden = true;
+  customerMessage(customerAuthMessage, "");
+}
+
+function showCustomerRegister() {
+  customerAuthPanel.hidden = false;
+  customerDashboard.hidden = true;
+  customerLoginForm.hidden = true;
+  customerRegisterForm.hidden = false;
+  document.getElementById("customerForgotPasswordForm").hidden = true;
+  document.getElementById("customerResetPasswordForm").hidden = true;
+  customerMessage(customerAuthMessage, "");
+}
+
+function showCustomerForgotPassword() {
+  customerAuthPanel.hidden = false;
+  customerDashboard.hidden = true;
+  customerLoginForm.hidden = true;
+  customerRegisterForm.hidden = true;
+  document.getElementById("customerForgotPasswordForm").hidden = false;
+  document.getElementById("customerResetPasswordForm").hidden = true;
+  customerMessage(customerAuthMessage, "");
+}
+
+function showCustomerResetPassword() {
+  customerAuthPanel.hidden = false;
+  customerDashboard.hidden = true;
+  customerLoginForm.hidden = true;
+  customerRegisterForm.hidden = true;
+  document.getElementById("customerForgotPasswordForm").hidden = true;
+  document.getElementById("customerResetPasswordForm").hidden = false;
+  customerMessage(customerAuthMessage, "");
+}
+function renderCustomerDashboard(data) {
+  const customer = data.customer || {};
+
+  document.getElementById("customerDisplayName").textContent = customer.displayName || "Customer";
+  document.getElementById("customerEmail").textContent = customer.email || "";
+  document.getElementById("customerJoined").textContent = "Joined: " + customerDate(customer.createdAt);
+
+  customerLoginHistory.replaceChildren();
+  customerTransactions.replaceChildren();
+  customerAccessKeys.replaceChildren();
+
+  const transactions = data.transactions || [];
+  const keys = transactions.filter(
+    transaction => transaction.status === "APPROVED" && transaction.accessKey
+  );
+
+  if (!keys.length) {
+    customerAccessKeys.append(customerElement("p", "muted", "No approved access keys yet."));
+  } else {
+    keys.forEach(transaction => {
+      const card = customerElement("div", "account-record");
+      card.append(
+        customerElement("strong", "", "Order " + (transaction.transactionId || transaction.id)),
+        customerElement("p", "", "Access key: " + transaction.accessKey),
+        customerElement("p", "muted", "Key saved: " + customerDate(transaction.accessKeySentAt))
+      );
+      customerAccessKeys.append(card);
+    });
+  }
+
+  if (!transactions.length) {
+    customerTransactions.append(customerElement("p", "muted", "No transactions found."));
+  } else {
+    transactions.forEach(transaction => {
+      const card = customerElement("div", "account-record");
+      card.append(
+        customerElement("strong", "", "Order " + (transaction.transactionId || transaction.id)),
+        customerElement("p", "", "Username: " + (transaction.username || "N/A")),
+        customerElement("p", "", "Duration: " + (transaction.days || "N/A") + " days"),
+        customerElement("p", "", "Amount: " + (transaction.amount ?? "N/A")),
+        customerElement("p", "", "Payment: " + (transaction.paymentMethod || "N/A")),
+        customerElement("p", "", "Status: " + (transaction.status || "PENDING")),
+        customerElement("p", "muted", "Created: " + customerDate(transaction.createdAt))
+      );
+      customerTransactions.append(card);
+    });
+  }
+
+  const history = data.loginHistory || [];
+  if (!history.length) {
+    customerLoginHistory.append(customerElement("p", "muted", "No login history found."));
+  } else {
+    history.forEach(entry => {
+      customerLoginHistory.append(
+        customerElement("p", "account-record",
+          (entry.method || "LOGIN") + " â€” " + customerDate(entry.loggedInAt))
+      );
+    });
+  }
+
+  customerCsrfToken = data.csrfToken || customerCsrfToken;
+  customerAuthenticated = true;
+  customerAuthPanel.hidden = true;
+  customerDashboard.hidden = false;
+  customerMessage(customerDashboardMessage, "");
+}
+
+async function loadCustomerDashboard() {
+  try {
+    const response = await fetch("/api/customer/dashboard", {
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+
+    if (response.status === 401) {
+      customerCsrfToken = "";
+      customerAuthenticated = false;
+      showCustomerLogin();
+      return false;
+    }
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load your account.");
+
+    renderCustomerDashboard(data);
+    customerAuthenticated = true;
+    return true;
+  } catch (error) {
+    customerAuthenticated = false;
+    showCustomerLogin();
+    customerMessage(customerAuthMessage, error.message, true);
+    return false;
+  }
+}
+
+async function submitCustomerAuth(event, mode) {
+  event.preventDefault();
+
+  const isRegister = mode === "register";
+  const email = document.getElementById(
+    isRegister ? "customerRegisterEmail" : "customerLoginEmail"
+  ).value.trim();
+
+  const password = document.getElementById(
+    isRegister ? "customerRegisterPassword" : "customerLoginPassword"
+  ).value;
+
+  const payload = { email, password };
+
+  if (isRegister) {
+    payload.displayName = document.getElementById("customerRegisterName").value.trim();
+  }
+
+  const submitButton = event.submitter;
+  if (submitButton) submitButton.disabled = true;
+
+  customerMessage(customerAuthMessage, "Please wait...");
+
+  try {
+    if (!csrfToken) await getCsrf();
+
+    const response = await fetch(
+      isRegister ? "/api/customer/register" : "/api/customer/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken
+        },
+        credentials: "same-origin",
+        body: JSON.stringify(payload)
+      }
+    );
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Authentication failed.");
+
+    customerCsrfToken = data.csrfToken || "";
+    customerLoginForm.reset();
+    customerRegisterForm.reset();
+
+    const authenticated = await loadCustomerDashboard();
+    if (authenticated) showPage(homePage);
+  } catch (error) {
+    customerMessage(customerAuthMessage, error.message, true);
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+}
+
+customerLoginForm?.addEventListener("submit", event => submitCustomerAuth(event, "login"));
+customerRegisterForm?.addEventListener("submit", event => submitCustomerAuth(event, "register"));
+
+document.getElementById("customerShowLogin")?.addEventListener("click", showCustomerLogin);
+document.getElementById("customerShowRegister")?.addEventListener("click", showCustomerRegister);
+document.getElementById("customerShowForgotPassword")?.addEventListener("click", showCustomerForgotPassword);
+document.getElementById("customerBackToLogin")?.addEventListener("click", showCustomerLogin);
+document.getElementById("customerResetBackToLogin")?.addEventListener("click", showCustomerLogin);
+
+document.getElementById("customerForgotPasswordForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+  const button = event.submitter;
+  const email = document.getElementById("customerForgotEmail").value.trim();
+
+  try {
+    if (button) button.disabled = true;
+    customerMessage(customerAuthMessage, "Sending password reset email...");
+
+    if (!csrfToken) await getCsrf();
+
+    const response = await fetch("/api/customer/forgot-password", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken
+      },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ email })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to send reset email.");
+
+    customerMessage(customerAuthMessage, data.message || "If the account is eligible, a reset link will be sent.");
+    form.reset();
+  } catch (error) {
+    customerMessage(customerAuthMessage, error.message, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+document.getElementById("customerResetPasswordForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+  const button = event.submitter;
+  const token = new URLSearchParams(window.location.search).get("resetToken") || "";
+  const password = document.getElementById("customerNewPassword").value;
+  const confirmPassword = document.getElementById("customerConfirmPassword").value;
+
+  if (!token) {
+    customerMessage(customerAuthMessage, "Invalid or missing reset link. Request a new one.", true);
+    return;
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    customerMessage(customerAuthMessage, "Password must be 8 to 128 characters.", true);
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    customerMessage(customerAuthMessage, "Passwords do not match.", true);
+    return;
+  }
+
+  try {
+    if (button) button.disabled = true;
+    customerMessage(customerAuthMessage, "Updating your password...");
+
+    if (!csrfToken) await getCsrf();
+
+    const response = await fetch("/api/customer/reset-password", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken
+      },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ token, password })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Password reset failed.");
+
+    window.history.replaceState({}, document.title, window.location.pathname);
+    form.reset();
+    showCustomerLogin();
+    customerMessage(customerAuthMessage, data.message || "Password updated. Please log in.");
+  } catch (error) {
+    customerMessage(customerAuthMessage, error.message, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+document.getElementById("customerLogout")?.addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/customer/logout", {
+      method: "POST",
+      headers: { "X-CSRF-Token": customerCsrfToken },
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Logout failed.");
+
+    customerCsrfToken = "";
+    customerAuthenticated = false;
+    showPage(accountPage);
+    showCustomerLogin();
+    customerMessage(customerAuthMessage, "You have logged out.");
+  } catch (error) {
+    customerMessage(customerDashboardMessage, error.message, true);
+  }
+});
+
+// GOOGLE CUSTOMER SIGN-IN
+async function handleGoogleCredential(response) {
+  if (!response || !response.credential) {
+    customerMessage(customerAuthMessage, "Google did not return a valid sign-in credential.", true);
+    return;
+  }
+
+  const button = document.getElementById("googleSignInButton");
+  if (button) button.style.pointerEvents = "none";
+
+  customerMessage(customerAuthMessage, "Verifying your Google account...");
+
+  try {
+    if (!csrfToken) await getCsrf();
+
+    const result = await fetch("/api/customer/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken
+      },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ idToken: response.credential })
+    });
+
+    const data = await result.json();
+
+    if (!result.ok) {
+      throw new Error(data.error || "Google sign-in failed.");
+    }
+
+    customerCsrfToken = data.csrfToken || "";
+    customerLoginForm.reset();
+    customerRegisterForm.reset();
+
+    const authenticated = await loadCustomerDashboard();
+    if (authenticated) showPage(homePage);
+  } catch (error) {
+    customerMessage(customerAuthMessage, error.message, true);
+  } finally {
+    if (button) button.style.pointerEvents = "";
+  }
+}
+
+async function initializeGoogleSignIn() {
+  const section = document.getElementById("googleSignInSection");
+  const button = document.getElementById("googleSignInButton");
+
+  if (!section || !button) return;
+
+  try {
+    const configResponse = await fetch("/api/customer/google-config", {
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+
+    if (!configResponse.ok) return;
+
+    const config = await configResponse.json();
+    const clientId = String(config.clientId || "").trim();
+
+    if (!clientId) return;
+
+    section.hidden = false;
+
+    if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+      await new Promise((resolve, reject) => {
+        const existingScript = document.querySelector(
+          'script[data-google-identity="true"]'
+        );
+
+        if (existingScript) {
+          existingScript.addEventListener("load", resolve, { once: true });
+          existingScript.addEventListener("error", reject, { once: true });
+          return;
+        }
+
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.dataset.googleIdentity = "true";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+      throw new Error("Google sign-in library did not load.");
+    }
+
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: handleGoogleCredential,
+      auto_select: false,
+      cancel_on_tap_outside: true
+    });
+
+    button.replaceChildren();
+
+    window.google.accounts.id.renderButton(button, {
+      type: "standard",
+      theme: "filled_black",
+      size: "large",
+      text: "continue_with",
+      shape: "rectangular",
+      width: 280
+    });
+  } catch (error) {
+    section.hidden = true;
+    console.error("Google sign-in initialization failed:", error);
+  }
+}
+
+initializeGoogleSignIn();
+// Show sidebar immediately on page load
+document.body.classList.add('sidebar-ready');

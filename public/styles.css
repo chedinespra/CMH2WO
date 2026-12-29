@@ -1,4 +1,4 @@
-* {
+﻿* {
   box-sizing: border-box;
 }
 
@@ -991,7 +991,7 @@ footer a {
 
 
 /* =========================================================
-   H2WO STORE — PREMIUM INTERACTION LAYER
+   H2WO STORE ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â PREMIUM INTERACTION LAYER
    Visual-only overrides: checkout and API behavior unchanged.
    ========================================================= */
 :root {
@@ -1176,7 +1176,7 @@ button:focus-visible, a:focus-visible {
 
 
 /* =========================================================
-   H2WO ADMIN — REFINED PREMIUM THEME + MOTION
+   H2WO ADMIN ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â REFINED PREMIUM THEME + MOTION
    CSS-only layer; authentication and dashboard logic unchanged.
    ========================================================= */
 :root {
@@ -1542,33 +1542,248 @@ body:has(#homePage:not([hidden])) #homePage {
   margin: 20px 0;
 }
 
-/* FATAL MENU - TELEGRAM FOOTER BUTTON */
-footer a#groupLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 12px 20px;
-  border: 1px solid rgba(34, 158, 217, 0.35);
-  border-radius: 12px;
-  background: rgba(34, 158, 217, 0.10);
-  color: #229ED9;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  text-decoration: none;
-  transition: all 0.2s ease;
+/* ===== FATAL MENU SIDEBAR ===== */
+.sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #292929;
+    border-radius: 10px;
+    background: #111;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    flex-shrink: 0;
 }
 
-footer a#groupLink:hover {
-  background: #229ED9;
-  border-color: #229ED9;
-  color: #FFFFFF;
-  transform: translateY(-2px);
+#appSidebar {
+    position: fixed;
+    z-index: 70;
+    top: 68px;
+    left: 0;
+    bottom: 0;
+    width: 76px;
+    overflow: hidden;
+    background: #090909;
+    border-right: 1px solid #252525;
+    transition: width .25s ease, transform .25s ease;
+    visibility: hidden;
+    pointer-events: none;
 }
 
-/* HOME TUTORIAL AND DOWNLOAD RESOURCES */
+.sidebar-ready #appSidebar {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.sidebar-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 65px;
+    padding: 0 22px;
+    border-bottom: 1px solid #202020;
+    white-space: nowrap;
+}
+
+.sidebar-logo {
+    color: #e50914;
+    font-size: 22px;
+    font-weight: 900;
+}
+
+.sidebar-brand {
+    color: #fff;
+    font-weight: 900;
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 10px;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #aaa;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.sidebar-item:hover,
+.sidebar-item.active {
+    color: #fff;
+    background: #1b1011;
+    border-color: #401416;
+}
+
+.sidebar-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 24px;
+    min-width: 24px;
+    font-size: 19px;
+}
+
+.sidebar-text {
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+.sidebar-bottom {
+    position: absolute;
+    bottom: 18px;
+    left: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    color: #777;
+    font-size: 11px;
+}
+
+.sidebar-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e50914;
+    box-shadow: 0 0 9px #e50914;
+    flex-shrink: 0;
+}
+
+.sidebar-overlay {
+    display: none;
+}
+
+@media (min-width: 851px) {
+    .sidebar-ready #appSidebar {
+        width: 76px;
+    }
+
+    .sidebar-ready.sidebar-expanded #appSidebar {
+        width: 250px;
+    }
+
+    .sidebar-ready.sidebar-expanded .sidebar-brand,
+    .sidebar-ready.sidebar-expanded .sidebar-text {
+        opacity: 1;
+    }
+
+    .sidebar-ready .container {
+        width: min(calc(100vw - 112px), 650px);
+        margin-left: calc(76px + max(16px, (100vw - 76px - 650px) / 2));
+        margin-right: 16px;
+    }
+
+    .sidebar-ready.sidebar-expanded .container {
+        width: min(calc(100vw - 282px), 650px);
+        margin-left: calc(250px + max(16px, (100vw - 250px - 650px) / 2));
+    }
+}
+
+@media (max-width: 850px) {
+    #appSidebar {
+        top: 0;
+        z-index: 101;
+        width: 270px;
+        transform: translateX(-100%);
+    }
+
+    .sidebar-mobile-open #appSidebar {
+        transform: translateX(0);
+    }
+
+    .sidebar-ready .sidebar-brand,
+    .sidebar-ready .sidebar-text {
+        opacity: 1;
+    }
+
+    .sidebar-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(0,0,0,.72);
+    }
+
+    .sidebar-mobile-open .sidebar-overlay {
+        display: block;
+    }
+
+    .sidebar-mobile-open {
+        overflow: hidden;
+    }
+}
+
+/* ===== SIDEBAR ALWAYS SHOW LABELS ===== */
+@media (min-width: 851px) {
+    .sidebar-ready #appSidebar {
+        width: 250px;
+    }
+
+    .sidebar-ready .sidebar-brand,
+    .sidebar-ready .sidebar-text {
+        opacity: 1;
+    }
+
+    .sidebar-ready .container {
+        width: min(calc(100vw - 282px), 650px);
+        margin-left: calc(250px + max(16px, (100vw - 250px - 650px) / 2));
+        margin-right: 16px;
+    }
+}
+
+/* ===== H2WO LOGO - CENTERED SIDEBAR ===== */
+#appSidebar {
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    min-height: 100vh !important;
+}
+
+.sidebar-heading {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    height: 150px !important;
+    padding: 18px 12px !important;
+    gap: 10px !important;
+}
+
+.sidebar-logo-image {
+    display: block !important;
+    width: 105px !important;
+    height: 85px !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+}
+
+.sidebar-brand {
+    opacity: 1 !important;
+    text-align: center !important;
+    font-weight: 800 !important;
+    letter-spacing: 2px !important;
+}
+
+
+/* RESTORED HOME SETUP TUTORIAL */
 .home-resources {
   width: 100%;
   max-width: 440px;
@@ -1588,112 +1803,6 @@ footer a#groupLink:hover {
   text-align: center;
   text-decoration: none;
   box-sizing: border-box;
-}
-
-#resourceList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-}
-
-
-/* =====================================
-   FATAL MENU — PREMIUM HOME REDESIGN
-   ===================================== */
-
-:root {
-  --fatal-red: #e50920;
-  --fatal-red-light: #ff3448;
-  --fatal-dark: #09090c;
-  --fatal-surface: #141419;
-}
-
-body:has(#homePage:not([hidden])) {
-  background:
-    radial-gradient(ellipse at 50% 15%, rgba(229,9,32,.14), transparent 48%),
-    #08080b;
-}
-
-#homePage {
-  max-width: 560px;
-  padding: 25px 12px;
-}
-
-#homePage .eyebrow {
-  color: #ff4658;
-  letter-spacing: 4px;
-  text-shadow: 0 0 18px rgba(229,9,32,.35);
-}
-
-#homePage h1 {
-  font-size: clamp(38px, 9vw, 58px);
-  letter-spacing: -1.8px;
-  margin: 18px 0 12px;
-}
-
-#homePage .subtitle {
-  color: #a6a6b0;
-  font-size: 14px;
-}
-
-#homePage .menu-option {
-  min-height: 120px;
-  border: 1px solid rgba(255,255,255,.09);
-  border-radius: 19px;
-  background: linear-gradient(145deg,#1c171b,#101014);
-  box-shadow: 0 12px 35px rgba(0,0,0,.4);
-  transition: .25s ease;
-}
-
-#homePage .menu-option:hover {
-  border-color: rgba(255,52,72,.65);
-  background: linear-gradient(145deg,#281318,#111014);
-  box-shadow: 0 10px 30px rgba(229,9,32,.13);
-  transform: translateY(-3px);
-}
-
-#homePage .menu-option strong {
-  color: #fff;
-  text-shadow: none;
-}
-
-#homePage .menu-option span {
-  color: #aaaab4;
-}
-
-#homePage #startOrder {
-  min-height: 56px;
-  border: 1px solid #ff3448;
-  border-radius: 15px;
-  background: linear-gradient(110deg,#a90016,#ed1831,#c20c25);
-  box-shadow: 0 8px 26px rgba(229,9,32,.2);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 1.3px;
-}
-
-#homePage #startOrder:hover {
-  filter: brightness(1.15);
-  box-shadow: 0 10px 32px rgba(229,9,32,.3);
-  transform: translateY(-2px);
-}
-
-#homePage #homeTrackOrderBtn {
-  min-height: 54px;
-  border: 1px solid #39313a;
-  border-radius: 15px;
-  background: linear-gradient(145deg,#19171c,#101014);
-  color: #e9e9ed;
-  font-size: 13px;
-  letter-spacing: 1px;
-}
-
-#homePage #homeTrackOrderBtn:hover {
-  border-color: #e50920;
-  background: #211217;
-  color: #ff5364;
 }
 
 #homePage .home-resources {
@@ -1730,29 +1839,14 @@ body:has(#homePage:not([hidden])) {
   transform: translateY(-2px);
 }
 
-#homePage #resourceList {
+#homePage #resourceList,
+#homePage #apkDownloadContainer {
+  display: flex;
+  flex-direction: column;
   gap: 11px;
+  width: 100%;
 }
 
-@media (max-width: 480px) {
-  #homePage {
-    padding: 18px 8px;
-  }
-
-  #homePage .menu-option {
-    border-radius: 17px;
-  }
-
-  #homePage #startOrder,
-  #homePage #homeTrackOrderBtn,
-  #homePage #watchSetupTutorial,
-  #homePage #resourceList .resource-download {
-    border-radius: 14px;
-  }
-}
-
-
-/* HOME TUTORIAL VIDEO AND APK */
 #homePage .home-tutorial-panel {
   width: 100%;
   display: flex;
@@ -1766,24 +1860,6 @@ body:has(#homePage:not([hidden])) {
 
 #homePage .home-tutorial-panel[hidden] {
   display: none;
-}
-
-#homePage .home-tutorial-video {
-  display: block;
-  width: 100%;
-  max-height: 480px;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  border-radius: 10px;
-  background: #000;
-}
-
-#homePage #resourceList,
-#homePage #apkDownloadContainer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
 }
 
 #homePage #apkDownloadContainer .apk-download {
@@ -1809,28 +1885,1195 @@ body:has(#homePage:not([hidden])) {
   box-shadow: 0 8px 25px rgba(229,9,32,.17);
 }
 
-/* ADMIN AUTHENTICATION VISIBILITY */
-#adminContent[hidden],
-#loginPanel[hidden],
-#fatalAssetsPanel[hidden],
-#tutorialManager[hidden] {
-  display: none !important;
-}
-
-/* FATAL MENU TUTORIAL BUTTON - RED THEME */
-#homePage #watchSetupTutorial {
-  background: linear-gradient(110deg, #b20d1b, #ef2635 62%, #d51c46);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 7px 22px rgba(239, 38, 53, .14);
-}
-
-#homePage #watchSetupTutorial:hover {
-  filter: brightness(1.12);
-  box-shadow: 0 10px 26px rgba(239, 38, 53, .22);
-}
-
 .tutorial-tiktok-link {
   display: inline-flex;
   margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+  #homePage #watchSetupTutorial,
+  #homePage #resourceList .resource-download {
+    border-radius: 14px;
+  }
+}
+
+/* ==========================================
+   FATAL MENU - TUTORIAL & DOWNLOAD CENTER
+========================================== */
+
+#tutorialsPage {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 18px 50px;
+  box-sizing: border-box;
+}
+
+#tutorialsPage .tutorials-header {
+  text-align: center;
+  margin: 8px auto 30px;
+}
+
+#tutorialsPage .tutorials-header .eyebrow {
+  color: #e50920;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2.5px;
+  margin-bottom: 12px;
+}
+
+#tutorialsPage .tutorials-header h2 {
+  color: #ffffff;
+  font-size: clamp(25px, 5vw, 36px);
+  font-weight: 950;
+  letter-spacing: 1px;
+  margin: 0 0 10px;
+}
+
+#tutorialsPage .tutorials-header .muted {
+  color: #92929a;
+  font-size: 13px;
+}
+
+#tutorialsPage .home-resources,
+#tutorialsPage .home-tutorial-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+#tutorialsPage .tutorial-section-heading {
+  color: #f4f4f5;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #30252a;
+  margin-top: 10px;
+}
+
+#tutorialsPage #tutorialVideoContainer,
+#tutorialsPage #resourceList,
+#tutorialsPage #apkDownloadContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+#tutorialsPage .tutorial-tiktok-link {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 14px 18px;
+  border: 1px solid #ff3048;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #a50920, #e50920);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 950;
+  letter-spacing: 1.2px;
+  text-decoration: none;
+  box-shadow: 0 8px 25px rgba(229, 9, 32, .13);
+  transition: .2s ease;
+}
+
+#tutorialsPage .tutorial-tiktok-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(229, 9, 32, .24);
+}
+
+#tutorialsPage .tutorial-tiktok-icon {
+  font-size: 27px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+#tutorialsPage .resource-download {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 16px;
+  border: 1px solid #383038;
+  border-radius: 10px;
+  background: #151318;
+  color: #f5f5f5;
+  font-size: 11px;
+  font-weight: 850;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+#tutorialsPage .resource-download:hover {
+  border-color: #e50920;
+}
+
+#tutorialsPage .apk-card {
+  width: 100%;
+  min-height: 88px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  border: 1px solid #34272c;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #19161a, #101014);
+  box-sizing: border-box;
+}
+
+#tutorialsPage .apk-file-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(229, 9, 32, .55);
+  border-radius: 10px;
+  background: #310f18;
+  color: #ff5367;
+  font-size: 12px;
+  font-weight: 950;
+  letter-spacing: .5px;
+}
+
+#tutorialsPage .apk-file-details {
+  min-width: 0;
+  flex: 1;
+}
+
+#tutorialsPage .apk-file-title {
+  overflow-wrap: anywhere;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+#tutorialsPage .apk-file-status {
+  margin-top: 5px;
+  color: #85818a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+#tutorialsPage .apk-download {
+  min-height: 39px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid #b80d26;
+  border-radius: 8px;
+  background: #a50920;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: .5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: .2s ease;
+}
+
+#tutorialsPage .apk-download:hover {
+  background: #e50920;
+  border-color: #ff5367;
+}
+
+#tutorialsPage .tutorials-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 190px;
+  min-height: 44px;
+  margin: 32px auto 4px;
+  padding: 0 18px;
+  background: #15171c;
+  border: 1px solid rgba(229, 9, 32, .55);
+  border-radius: 10px;
+  color: #f2f2f2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .2);
+  transition: .2s ease;
+}
+
+#tutorialsPage .tutorials-back:hover {
+  background: #a50920;
+  border-color: #e50920;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 480px) {
+  #tutorialsPage {
+    padding: 20px 13px 40px;
+  }
+
+  #tutorialsPage .apk-card {
+    gap: 10px;
+    padding: 11px;
+  }
+
+  #tutorialsPage .apk-file-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  #tutorialsPage .apk-download {
+    padding: 9px 8px;
+    font-size: 8px;
+  }
+}
+
+
+/* FATAL MENU - PACKAGES PAGE REDESIGN */
+#packagePage {
+  max-width: 620px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 25px 22px 28px;
+  border: 1px solid #30313a;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at top right, rgba(229,9,32,.09), transparent 42%),
+    linear-gradient(145deg, #17191f, #0d0f14);
+}
+
+#packagePage h2 {
+  margin: 18px 0 7px;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: .6px;
+}
+
+#packagePage #menuDescription {
+  margin-bottom: 25px;
+  color: #9699a3;
+  font-size: 13px;
+}
+
+#packagePage #orderForm {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+#packagePage #orderForm label {
+  margin-top: 8px;
+  color: #d7d8de;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+
+#packagePage #orderForm input,
+#packagePage #orderForm select {
+  width: 100%;
+  min-height: 49px;
+  padding: 12px 14px;
+  border: 1px solid #343640;
+  border-radius: 9px;
+  background: #101218;
+  color: #f5f5f5;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+#packagePage #orderForm input:focus,
+#packagePage #orderForm select:focus {
+  border-color: #e50920;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(229,9,32,.12);
+}
+
+#packagePage .price-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 17px 0 10px;
+  padding: 18px;
+  border: 1px solid rgba(229,9,32,.4);
+  border-radius: 11px;
+  background: linear-gradient(110deg, #211317, #171319);
+}
+
+#packagePage .price-box span {
+  color: #c5c5cb;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#packagePage .price-box strong {
+  margin: 0;
+  color: #ff4657;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+#packagePage #continuePayment {
+  min-height: 52px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+
+#packagePage #backToMenu {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 9px;
+  background: #15171c;
+  border: 1px solid #39313a;
+  color: #eee;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+#packagePage #backToMenu:hover {
+  background: #a50920;
+  border-color: #e50920;
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  #packagePage {
+    padding: 19px 14px 23px;
+    border-radius: 13px;
+  }
+
+  #packagePage h2 {
+    font-size: 20px;
+  }
+
+  #packagePage .price-box {
+    padding: 15px;
+  }
+}
+
+
+/* FATAL MENU CUSTOM WORDMARK */
+.fatal-wordmark {
+  display: inline-block;
+  color: #ed1c24;
+  letter-spacing: 1px;
+  font-weight: 950;
+  text-shadow: 0 0 18px rgba(229, 9, 32, .3);
+}
+
+.fatal-t {
+  display: inline-block;
+  position: relative;
+  font-size: 1.32em;
+  font-weight: 1000;
+  line-height: .8;
+  transform: scaleX(1.2) scaleY(1.12);
+  margin: 0 2px;
+  background: linear-gradient(180deg, #ff7a85, #ed1c24 52%, #92000b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(100, 0, 8, .8))
+          drop-shadow(0 0 10px rgba(229, 9, 32, .5));
+}
+
+
+
+/* FATAL MENU - WELCOME AND HOME POLISH */
+#welcomePage,
+#homePage {
+  width: 100%;
+  max-width: 650px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 42px 24px;
+  border: 1px solid rgba(229, 9, 32, .22);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(229, 9, 32, .13), transparent 55%),
+    linear-gradient(145deg, #171419, #0d0e12);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+}
+
+#welcomePage .eyebrow,
+#homePage .eyebrow {
+  color: #ff5968;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+#welcomePage h1,
+#homePage h1 {
+  margin: 24px 0 15px;
+  line-height: 1.12;
+}
+
+#welcomePage .subtitle,
+#homePage .subtitle {
+  color: #b8b6bd;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+#welcomePage #welcomeContinue,
+#homePage #startOrder {
+  display: block;
+  width: 100%;
+  max-width: 390px;
+  min-height: 54px;
+  margin: 28px auto 0;
+  border: 1px solid rgba(255, 90, 105, .35);
+  border-radius: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  box-shadow: 0 8px 26px rgba(229, 9, 32, .2);
+}
+
+#homePage .menu-option {
+  border-color: rgba(229, 9, 32, .35);
+  background: linear-gradient(135deg, #21171b, #131318);
+}
+
+#homePage .menu-option strong {
+  color: #fff;
+}
+
+#homePage .menu-option span {
+  color: #aaa7af;
+}
+
+#homePage #homeTrackOrderBtn {
+  min-height: 48px;
+  border-radius: 10px;
+  border-color: #39323a;
+  color: #ddd;
+}
+
+@media (max-width: 480px) {
+  #welcomePage,
+  #homePage {
+    padding: 32px 16px;
+    border-radius: 13px;
+  }
+
+  #welcomePage .eyebrow,
+  #homePage .eyebrow {
+    letter-spacing: 2px;
+  }
+}
+
+/* FATAL MENU - LANGUAGE CARD REDESIGN */
+#languagePage {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 30px 24px;
+  border: 1px solid rgba(229, 9, 32, .25);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at top right, rgba(229,9,32,.12), transparent 55%),
+    linear-gradient(145deg, #171419, #0d0e12);
+}
+
+#languagePage h2 {
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+#languagePage .menu-options {
+  gap: 13px;
+  max-width: 440px;
+  margin: 26px auto 0;
+}
+
+#languagePage .language-option {
+  min-height: 86px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 15px;
+  padding: 13px 16px;
+  border: 1px solid #37313a;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #20171b, #111217);
+  transition: .22s ease;
+}
+
+#languagePage .language-option strong {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+#languagePage .language-option strong .language-flag {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 1px solid rgba(229,9,32,.35);
+  border-radius: 11px;
+  background: #21171b;
+  font-size: 27px;
+  opacity: 1;
+}
+
+#languagePage .language-option strong .language-name {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+  opacity: 1;
+}
+
+#languagePage .language-option > span {
+  margin: 0 0 0 62px;
+  color: #aaa7af;
+  font-size: 11px;
+  opacity: 1;
+}
+
+#languagePage .language-option:hover {
+  transform: translateY(-2px);
+  border-color: #e50920;
+  box-shadow: 0 8px 24px rgba(229,9,32,.15);
+}
+
+#languagePage .language-option.selected {
+  border: 1px solid #e50920;
+  background: linear-gradient(120deg, #35151d, #171217);
+  box-shadow: 0 0 20px rgba(229,9,32,.16);
+}
+
+@media (max-width: 480px) {
+  #languagePage {
+    padding: 23px 14px;
+  }
+
+  #languagePage .language-option {
+    gap: 11px;
+    padding: 12px;
+  }
+
+  #languagePage .language-option > span {
+    margin-left: 59px;
+  }
+}
+
+/* FATAL MENU - PAYMENT PAGE REDESIGN */
+#paymentPage {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 27px 23px;
+  border: 1px solid rgba(229,9,32,.25);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at top right, rgba(229,9,32,.12), transparent 48%),
+    linear-gradient(145deg,#171419,#0d0e12);
+  box-shadow: 0 18px 50px rgba(0,0,0,.25);
+}
+
+#paymentPage h2 {
+  color: #fff;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+#paymentPage h3 {
+  color: #ff5968;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+
+#paymentPage > label {
+  display: block;
+  margin: 20px 0 9px;
+  color: #ddd;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+#paymentPage > select,
+#paymentPage > input:not([type="file"]) {
+  width: 100%;
+  min-height: 49px;
+  padding: 12px 14px;
+  border: 1px solid #39333c;
+  border-radius: 10px;
+  background: #101116;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+#paymentPage > select:focus,
+#paymentPage > input:focus {
+  outline: none;
+  border-color: #e50920;
+  box-shadow: 0 0 0 3px rgba(229,9,32,.12);
+}
+
+#paymentPage #gcashPayment,
+#paymentPage #usdtPayment {
+  margin-top: 20px;
+  padding: 19px;
+  border: 1px solid rgba(229,9,32,.28);
+  border-radius: 13px;
+  background: linear-gradient(145deg,#20171b,#111217);
+}
+
+#paymentPage #qrContainer {
+  margin: 16px 0;
+  min-height: 190px;
+  border: 1px solid #39333c;
+  border-radius: 11px;
+  background: #fff;
+}
+
+#paymentPage #qrContainer img {
+  width: 250px;
+  max-width: 100%;
+  border-radius: 7px;
+}
+
+#paymentPage #gcashDetails,
+#paymentPage #usdtPayment .price-box {
+  padding: 15px;
+  border: 1px solid #39333c;
+  border-radius: 10px;
+  background: #111217;
+}
+
+#paymentPage #gcashDetails p,
+#paymentPage #usdtPayment .price-box p {
+  color: #aaa7af;
+  overflow-wrap: anywhere;
+}
+
+#paymentPage #gcashDetails strong,
+#paymentPage #usdtPayment .price-box strong {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+#paymentPage #gcashDetails button,
+#paymentPage #downloadQr,
+#paymentPage #copyUsdtWallet,
+#paymentPage #openBinanceTutorial {
+  border-radius: 8px;
+  border: 1px solid rgba(229,9,32,.45);
+}
+
+#paymentPage #referenceNumber,
+#paymentPage #proof {
+  display: block;
+  width: 100%;
+  margin: 8px 0 18px;
+  padding: 13px;
+  border: 1px solid #39333c;
+  border-radius: 10px;
+  background: #101116;
+  color: #eee;
+  box-sizing: border-box;
+}
+
+#paymentPage #proof {
+  min-height: 52px;
+}
+
+#paymentPage #submitBtn {
+  min-height: 53px;
+  margin-top: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 8px 24px rgba(229,9,32,.2);
+}
+
+#paymentPage #submitBtn:hover {
+  box-shadow: 0 10px 28px rgba(229,9,32,.3);
+}
+
+@media (max-width: 480px) {
+  #paymentPage {
+    padding: 20px 14px;
+    border-radius: 13px;
+  }
+
+  #paymentPage #gcashPayment,
+  #paymentPage #usdtPayment {
+    padding: 14px;
+  }
+}
+
+/* FATAL MENU - ADMIN SETTINGS ORGANIZATION */
+#settingsPanel {
+  max-width: 1050px;
+  margin: 22px auto;
+  padding: 25px;
+  border: 1px solid #34313a;
+  border-radius: 15px;
+  background: linear-gradient(145deg,#171419,#0d0e12);
+}
+
+#settingsPanel .section-head {
+  margin-bottom: 25px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #34313a;
+}
+
+#settingsPanel .section-head .step {
+  color: #ff5968;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+#settingsPanel .section-head h2 {
+  margin: 7px 0 0;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+#settingsPanel #settingsForm {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 13px;
+}
+
+#settingsPanel #settingsForm > div {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #30303a;
+  border-radius: 10px;
+  background: #111217;
+}
+
+#settingsPanel #settingsForm > div:has(#siteName)::before {
+  content: "WEBSITE INFORMATION";
+}
+
+#settingsPanel #settingsForm > div:has(#price1)::before {
+  content: "PACKAGE PRICING";
+}
+
+#settingsPanel #settingsForm > div:has(#gcashName)::before {
+  content: "GCASH PAYMENT DETAILS";
+}
+
+#settingsPanel #settingsForm > div:has(#usdtWallet)::before {
+  content: "BINANCE PAYMENT DETAILS";
+}
+
+#settingsPanel #settingsForm > div:has(#contactUrl)::before {
+  content: "ADMIN CONTACT";
+}
+
+#settingsPanel #settingsForm > div:has(#tutorialTikTokUrl)::before {
+  content: "TUTORIAL VIDEO";
+}
+
+#settingsPanel #settingsForm > div:has(#resource1Title)::before {
+  content: "DOWNLOAD RESOURCES";
+}
+
+#settingsPanel #settingsForm > div:has(#apk1Title)::before {
+  content: "APK DOWNLOADS";
+}
+
+#settingsPanel #settingsForm > div:has(#qrUpload)::before {
+  content: "GCASH QR IMAGE UPLOAD";
+}
+
+#settingsPanel #settingsForm > div:has(#siteName)::before,
+#settingsPanel #settingsForm > div:has(#price1)::before,
+#settingsPanel #settingsForm > div:has(#gcashName)::before,
+#settingsPanel #settingsForm > div:has(#usdtWallet)::before,
+#settingsPanel #settingsForm > div:has(#contactUrl)::before,
+#settingsPanel #settingsForm > div:has(#tutorialTikTokUrl)::before,
+#settingsPanel #settingsForm > div:has(#resource1Title)::before,
+#settingsPanel #settingsForm > div:has(#apk1Title)::before,
+#settingsPanel #settingsForm > div:has(#qrUpload)::before {
+  display: block;
+  margin-bottom: 14px;
+  color: #ff5968;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+#settingsPanel #settingsForm > div:has(#siteName),
+#settingsPanel #settingsForm > div:has(#price1),
+#settingsPanel #settingsForm > div:has(#gcashName),
+#settingsPanel #settingsForm > div:has(#usdtWallet),
+#settingsPanel #settingsForm > div:has(#contactUrl),
+#settingsPanel #settingsForm > div:has(#tutorialTikTokUrl),
+#settingsPanel #settingsForm > div:has(#resource1Title),
+#settingsPanel #settingsForm > div:has(#apk1Title),
+#settingsPanel #settingsForm > div:has(#qrUpload) {
+  grid-column: 1 / -1;
+}
+
+#settingsPanel #settingsForm label {
+  display: block;
+  margin: 11px 0 7px;
+  color: #d8d8df;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+#settingsPanel #settingsForm input {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  margin-bottom: 7px;
+  padding: 10px 12px;
+  border: 1px solid #373640;
+  border-radius: 8px;
+  background: #0b0d12;
+  color: #f4f4f4;
+  box-sizing: border-box;
+}
+
+#settingsPanel #settingsForm input:focus {
+  outline: none;
+  border-color: #e50920;
+  box-shadow: 0 0 0 3px rgba(229,9,32,.1);
+}
+
+#settingsPanel #settingsForm input[readonly] {
+  color: #a6a6af;
+  background: #17171c;
+  cursor: not-allowed;
+}
+
+#settingsPanel #settingsForm input[type="file"] {
+  padding: 10px;
+  color: #bbb;
+}
+
+#settingsPanel #settingsForm .hint {
+  display: block;
+  margin-top: 7px;
+  color: #92929c;
+  font-size: 11px;
+}
+
+#settingsPanel #settingsForm > div:has(button[type="submit"]) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#settingsPanel #settingsForm button[type="submit"] {
+  width: 100%;
+  min-height: 51px;
+  border-radius: 9px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+
+@media (max-width: 600px) {
+  #settingsPanel {
+    padding: 17px 12px;
+  }
+
+  #settingsPanel #settingsForm {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  #settingsPanel #settingsForm > div {
+    padding: 12px;
+  }
+}
+/* FATAL MENU - 3D SIDEBAR ICONS */
+.sidebar-nav .sidebar-icon {
+    position: relative;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    border: 1px solid #493039;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #29232b, #101014);
+    color: #ff5365;
+    font-size: 19px;
+    text-shadow: 0 2px 0 #650d1b, 0 0 9px rgba(229, 9, 32, .55);
+    box-shadow: 0 3px 0 #08080b, 0 5px 10px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255,255,255,.09);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.sidebar-nav .sidebar-item:hover .sidebar-icon,
+.sidebar-nav .sidebar-item.active .sidebar-icon {
+    transform: translateY(-2px);
+    border-color: #a92a3b;
+    background: linear-gradient(145deg, #4b1722, #171014);
+    box-shadow: 0 4px 0 #08080b, 0 0 13px rgba(229, 9, 32, .25), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.sidebar-nav .sidebar-tiktok .sidebar-icon {
+    color: #fff;
+    text-shadow: 2px 2px 0 #fe2c55, -2px -1px 0 #25f4ee, 0 0 8px rgba(255,255,255,.3);
+}
+
+.sidebar-nav .sidebar-tiktok:hover {
+    border-color: #493039;
+    background: linear-gradient(90deg, rgba(37,244,238,.08), rgba(254,44,85,.12));
+}
+
+
+/* ADMIN ACCESS KEY EDITOR */
+#adminContent .access-key-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 190px;
+}
+
+#adminContent .access-key-input {
+  width: 100%;
+  min-width: 180px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  background: #101010;
+  color: #fff;
+  font-size: 12px;
+}
+
+#adminContent .access-key-time {
+  color: #999;
+  font-size: 10px;
+}
+/* FATAL MENU CUSTOMER ACCOUNT */
+.account-page {
+  max-width: 850px;
+  margin: 24px auto;
+  color: #f5f5f5;
+}
+
+.account-page .eyebrow {
+  color: #ed1c24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.account-page h2 {
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.account-page h3 {
+  color: #ed1c24;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin: 0 0 16px;
+}
+
+.account-auth-switch {
+  display: flex;
+  gap: 10px;
+  margin: 22px 0;
+}
+
+.account-auth-switch button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #3a2527;
+  background: #111;
+}
+
+.account-auth-switch button:hover {
+  border-color: #ed1c24;
+}
+
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 22px;
+  margin-top: 14px;
+  background: linear-gradient(145deg, #111 0%, #090909 100%);
+  border: 1px solid #292929;
+  border-top: 2px solid #ed1c24;
+  border-radius: 9px;
+  box-shadow: 0 12px 35px rgba(0,0,0,.28);
+}
+
+.account-form[hidden] {
+  display: none;
+}
+
+.account-form label {
+  color: #c8c8c8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+
+.account-form input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: #080808;
+  color: #fff;
+  padding: 11px 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.account-form input:focus {
+  border-color: #ed1c24;
+  box-shadow: 0 0 0 2px rgba(237,28,36,.12);
+}
+
+.account-form input::placeholder {
+  color: #666;
+}
+
+.account-form button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+}
+
+.account-form .account-text-button {
+  width: auto;
+  min-height: 30px;
+  align-self: flex-end;
+  margin: -2px 0 2px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #ed1c24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  cursor: pointer;
+}
+
+.account-form .account-text-button:hover {
+  color: #ff6268;
+  text-decoration: underline;
+}
+
+.account-profile,
+.account-section {
+  padding: 20px;
+  margin-top: 16px;
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+
+.account-profile {
+  border-top: 2px solid #ed1c24;
+}
+
+.account-profile p {
+  margin: 8px 0;
+}
+
+.account-record {
+  padding: 14px;
+  margin-top: 10px;
+  background: #090909;
+  border: 1px solid #292929;
+  border-left: 3px solid #ed1c24;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.account-record p {
+  margin: 7px 0 0;
+  color: #d0d0d0;
+  font-size: 13px;
+}
+
+.account-record .muted {
+  color: #929292;
+}
+
+#customerAuthMessage,
+#customerDashboardMessage {
+  overflow-wrap: anywhere;
+}
+
+#customerAuthMessage.error,
+#customerDashboardMessage.error {
+  color: #ff5365;
+}
+
+.account-page button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.google-signin-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 10px 18px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #292929;
+}
+
+.google-signin-section[hidden] {
+  display: none;
+}
+
+.google-signin-section p {
+  margin: 0;
+  color: #929292;
+  font-size: 12px;
+  text-align: center;
+}
+
+#googleSignInButton {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .account-page {
+    padding: 18px 13px;
+  }
+
+  .account-form,
+  .account-profile,
+  .account-section {
+    padding: 16px 13px;
+  }
+
+  .account-auth-switch {
+    flex-direction: column;
+  }
 }
